@@ -30,6 +30,8 @@ public class JakartaJavaProjectLabelsParams {
 
     private List<String> types;
 
+    private boolean includeJakartaVersions;
+
     /**
      * Returns the Java file uri.
      *
@@ -70,5 +72,24 @@ public class JakartaJavaProjectLabelsParams {
      */
     public void setTypes(List<String> types) {
         this.types = types;
+    }
+
+    /**
+     * Returns true if the Jakarta versions of the project must be computed
+     * (which triggers a classpath analysis) and false otherwise.
+     *
+     * @return true if the Jakarta versions must be computed, false by default
+     */
+    public boolean isIncludeJakartaVersions() {
+        return includeJakartaVersions;
+    }
+
+    /**
+     * Set whether the Jakarta versions of the project must be computed.
+     *
+     * @param includeJakartaVersions true to compute the Jakarta versions.
+     */
+    public void setIncludeJakartaVersions(boolean includeJakartaVersions) {
+        this.includeJakartaVersions = includeJakartaVersions;
     }
 }

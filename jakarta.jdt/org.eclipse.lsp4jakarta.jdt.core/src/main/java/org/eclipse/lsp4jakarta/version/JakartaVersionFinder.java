@@ -75,7 +75,6 @@ public class JakartaVersionFinder {
      */
     public static List<JakartaVersion> analyzeClasspath(IClasspathEntry[] entries, IJavaProject javaProject, DetectionStrategy strategy) {
         List<JakartaVersion> detectedVersions = new ArrayList<>();
-
         switch (strategy) {
             case MANIFEST:
                 detectedVersions = manifestDetector.detectVersion(entries);

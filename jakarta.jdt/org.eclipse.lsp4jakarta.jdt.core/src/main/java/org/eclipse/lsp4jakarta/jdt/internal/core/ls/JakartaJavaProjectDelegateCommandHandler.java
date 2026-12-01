@@ -13,6 +13,7 @@
 *******************************************************************************/
 package org.eclipse.lsp4jakarta.jdt.internal.core.ls;
 
+import static org.eclipse.lsp4jakarta.jdt.internal.core.ls.ArgumentUtils.getBoolean;
 import static org.eclipse.lsp4jakarta.jdt.internal.core.ls.ArgumentUtils.getFirst;
 import static org.eclipse.lsp4jakarta.jdt.internal.core.ls.ArgumentUtils.getString;
 import static org.eclipse.lsp4jakarta.jdt.internal.core.ls.ArgumentUtils.getStringList;
@@ -61,6 +62,7 @@ public class JakartaJavaProjectDelegateCommandHandler extends AbstractJakartaDel
         JakartaJavaProjectLabelsParams params = new JakartaJavaProjectLabelsParams();
         params.setUri(javaFileUri);
         params.setTypes(types);
+        params.setIncludeJakartaVersions(getBoolean(obj, "includeJakartaVersions"));
         return ProjectLabelManager.getInstance().getProjectLabelInfo(params, JDTUtilsLSImpl.getInstance(), monitor);
     }
 }

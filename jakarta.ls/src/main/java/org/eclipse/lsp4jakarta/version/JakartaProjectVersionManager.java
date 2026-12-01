@@ -15,6 +15,8 @@ package org.eclipse.lsp4jakarta.version;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Path;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -59,6 +61,7 @@ public class JakartaProjectVersionManager {
     private final Function<Map<String, Object>, CompletableFuture<String>> versionSelector;
     private final BooleanSupplier versionSelectorSupported;
     private final Consumer<String> onVersionResolved;
+    private final Function<String, CompletableFuture<List<JakartaVersion>>> versionDetector;
 
     /**
      * Creates a version manager.
@@ -66,22 +69,17 @@ public class JakartaProjectVersionManager {
      * @param versionSelector sends the version selection request to the client and returns the chosen version
      * @param versionSelectorSupported tells whether the client is able to let the user select a version
      * @param onVersionResolved called with the project URI each time a version is set asynchronously
+     * @param versionDetector analyzes the classpath of the project that contains the given file URI
+     *            and returns the detected Jakarta versions
      */
     public JakartaProjectVersionManager(Function<Map<String, Object>, CompletableFuture<String>> versionSelector,
                                         BooleanSupplier versionSelectorSupported,
-                                        Consumer<String> onVersionResolved) {
+                                        Consumer<String> onVersionResolved,
+                                        Function<String, CompletableFuture<List<JakartaVersion>>> versionDetector) {
         this.versionSelector = versionSelector;
         this.versionSelectorSupported = versionSelectorSupported;
         this.onVersionResolved = onVersionResolved;
-    }
-
-    /**
-     * Returns the executor used for asynchronous version handling.
-     *
-     * @return the executor, shut down by {@link #shutdown()}
-     */
-    public ExecutorService getExecutor() {
-        return executor;
+        this.versionDetector = versionDetector;
     }
 
     /**
@@ -106,19 +104,14 @@ public class JakartaProjectVersionManager {
     }
 
     /**
-     * Ensures that a version is available for the project.
-     * <p>
-     * The version is taken from the cache or the version file when possible.
-     * Otherwise it is set or requested asynchronously and the
-     * {@code onVersionResolved} callback is invoked once it is known. If a
-     * selection request is already pending, no new request is sent.
-     * </p>
+     * Tells whether the version of the project is already known, either in the
+     * memory cache or in the version file (which is then loaded into the cache).
+     * When it is, there is no need to analyze the classpath.
      *
      * @param projectUri the project URI
-     * @param detectedVersions the versions detected on the project's classpath
-     * @return true if the version is already available, false if it is still being resolved
+     * @return true if the version is available
      */
-    public boolean resolve(String projectUri, List<JakartaVersion> detectedVersions) {
+    public boolean isVersionAvailable(String projectUri) {
         synchronized (lockFor(projectUri)) {
             if (projectVersions.containsKey(projectUri)) {
                 return true;
@@ -130,21 +123,84 @@ public class JakartaProjectVersionManager {
                 LOGGER.info("Loaded Jakarta EE version " + versionData.getVersion() + " from file for project: " + projectUri);
                 return true;
             }
-
-            CompletableFuture<String> existingRequest = versionRequestsInFlight.get(projectUri);
-            if (existingRequest != null) {
-                existingRequest.thenAcceptAsync(version -> {
-                    if (version != null) {
-                        onVersionResolved.accept(projectUri);
-                    }
-                    // If null (cancelled), do nothing - will retry on next open
-                }, executor);
-                return false;
-            }
-
-            applyDetectedVersions(projectUri, detectedVersions, "initial selection");
             return false;
         }
+    }
+
+    /**
+     * Detects the Jakarta versions of a project and sets or requests its version.
+     * Call it when {@link #isVersionAvailable(String)} is false. It returns
+     * immediately; the {@code onVersionResolved} callback is invoked once the
+     * version is known. If a selection request is already pending, no new
+     * request is sent.
+     *
+     * @param projectUri the project URI
+     * @param fileUri the URI of a Java file of the project, used to find the project
+     */
+    public void resolve(String projectUri, String fileUri) {
+        versionDetector.apply(fileUri).thenAcceptAsync(detectedVersions -> {
+            synchronized (lockFor(projectUri)) {
+                CompletableFuture<String> existingRequest = versionRequestsInFlight.get(projectUri);
+                if (existingRequest != null) {
+                    existingRequest.thenAcceptAsync(version -> {
+                        if (version != null) {
+                            onVersionResolved.accept(projectUri);
+                        }
+                        // If null (cancelled), do nothing - will retry on next open
+                    }, executor);
+                    return;
+                }
+
+                applyDetectedVersions(projectUri, detectedVersions, "initial selection");
+            }
+        }, executor);
+    }
+
+    /**
+     * Resets the version of a project: forgets the current version, then detects
+     * the Jakarta versions again and sets or requests the new version. It returns
+     * immediately; the {@code onVersionResolved} callback is invoked once the new
+     * version is known.
+     * <p>
+     * The cache and the version file are cleared first, so the classpath analysis
+     * always runs to get up-to-date versions.
+     * </p>
+     *
+     * @param projectUri the project URI
+     * @param openFileUris the URIs of the open files, one of which must belong to the project
+     */
+    public void reset(String projectUri, Collection<String> openFileUris) {
+        if (projectUri == null || projectUri.isEmpty()) {
+            LOGGER.warning("Cannot reset version: project URI is null or empty");
+            return;
+        }
+
+        clear(projectUri);
+
+        // The project labels need a file URI (not a project URI) because the file is used to find the project.
+        // Use the first open file that belongs to this project.
+        // File URIs are compared as paths because projectUri is a plain OS path (e.g. C:\proj or /home/proj),
+        // which makes it work on Windows, Linux and macOS.
+        Path projectPath = JakartaVersionFileStore.toPath(projectUri);
+        String fileUri = projectPath == null ? null : openFileUris.stream().filter(uri -> {
+            Path filePath = JakartaVersionFileStore.toPath(uri);
+            return filePath != null && filePath.startsWith(projectPath);
+        }).findFirst().orElse(null);
+
+        if (fileUri == null) {
+            LOGGER.warning("No open file found for project: " + projectUri + ", cannot reset version");
+            return;
+        }
+
+        versionDetector.apply(fileUri).thenAcceptAsync(detectedVersions -> {
+            if (detectedVersions.isEmpty()) {
+                LOGGER.warning("No versions detected for project: " + projectUri);
+                return;
+            }
+            synchronized (lockFor(projectUri)) {
+                applyDetectedVersions(projectUri, detectedVersions, "reset");
+            }
+        }, executor);
     }
 
     /**
@@ -153,7 +209,7 @@ public class JakartaProjectVersionManager {
      *
      * @param projectUri the project URI
      */
-    public void clear(String projectUri) {
+    private void clear(String projectUri) {
         synchronized (lockFor(projectUri)) {
             VersionData oldVersionData = projectVersions.remove(projectUri);
             if (oldVersionData != null) {
@@ -170,27 +226,6 @@ public class JakartaProjectVersionManager {
                 LOGGER.info("Cancelled in-flight version request for project: " + projectUri);
             }
         }
-    }
-
-    /**
-     * Sets or requests the version of a project after {@link #clear(String)},
-     * based on the freshly detected versions. Unlike {@link #resolve}, it does
-     * not consult the cache or the version file.
-     *
-     * @param projectUri the project URI
-     * @param detectedVersions the versions detected on the project's classpath
-     */
-    public void resolveAfterReset(String projectUri, List<JakartaVersion> detectedVersions) {
-        synchronized (lockFor(projectUri)) {
-            applyDetectedVersions(projectUri, detectedVersions, "reset");
-        }
-    }
-
-    /**
-     * Clears the in-memory version cache of all projects. Version files on disk are kept.
-     */
-    public void clearCache() {
-        projectVersions.clear();
     }
 
     /**
