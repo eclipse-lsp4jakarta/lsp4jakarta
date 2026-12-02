@@ -79,7 +79,7 @@ public class JakartaJaxrsTest extends BaseJakartaTest {
      * package name of the given sample file. The package declaration is on line 0.
      */
     private void assertInvalidJakartaNamespace(String sourcePath, String packageName) throws Exception {
-        IJavaProject javaProject = loadJavaProject("jakarta-sample", "");
+        IJavaProject javaProject = loadJavaProject("jakarta10-sample", "");
         IFile javaFile = javaProject.getProject().getFile(new Path(JAKARTA_SAMPLE_ROOT + sourcePath));
         String uri = javaFile.getLocation().toFile().toURI().toString();
 
@@ -97,7 +97,7 @@ public class JakartaJaxrsTest extends BaseJakartaTest {
      * Asserts that no diagnostics are reported for the given sample file.
      */
     private void assertNoJakartaNamespaceDiagnostic(String sourcePath) throws Exception {
-        IJavaProject javaProject = loadJavaProject("jakarta-sample", "");
+        IJavaProject javaProject = loadJavaProject("jakarta10-sample", "");
         IFile javaFile = javaProject.getProject().getFile(new Path(JAKARTA_SAMPLE_ROOT + sourcePath));
         String uri = javaFile.getLocation().toFile().toURI().toString();
 
@@ -243,12 +243,12 @@ public class JakartaJaxrsTest extends BaseJakartaTest {
 
     @Test
     public void testNoJakartaNamespaceDiagnosticForMiddleSegment() throws Exception {
-        assertNoJakartaNamespaceDiagnostic("io/openliberty/sample/jakarta/namespace/ValidJakartaSegmentInMiddle.java");
+        assertNoJakartaNamespaceDiagnostic("io/openliberty/sample/jakarta/rest/namespace/valid/ValidJakartaSegmentInMiddle.java");
     }
 
     @Test
     public void testNoJakartaNamespaceDiagnosticForTrailingSegment() throws Exception {
-        assertNoJakartaNamespaceDiagnostic("com/vendor/jakarta/ValidJakartaSegmentAtEnd.java");
+        assertNoJakartaNamespaceDiagnostic("io/openliberty/sample/jakarta/rest/namespace/valid/jakarta/ValidJakartaSegmentAtEnd.java");
     }
 
     @Test
@@ -258,12 +258,12 @@ public class JakartaJaxrsTest extends BaseJakartaTest {
 
     @Test
     public void testNoJakartaNamespaceDiagnosticForJakartaTypeUsage() throws Exception {
-        assertNoJakartaNamespaceDiagnostic("io/openliberty/sample/jakarta/namespace/ValidJakartaTypeUsage.java");
+        assertNoJakartaNamespaceDiagnostic("io/openliberty/sample/jakarta/rest/namespace/valid/ValidJakartaTypeUsage.java");
     }
 
     @Test
     public void testNoJakartaNamespaceDiagnosticForRecordAndEnumInOwnPackage() throws Exception {
-        assertNoJakartaNamespaceDiagnostic("io/openliberty/sample/jakarta/namespace/ValidRecordAndEnum.java");
+        assertNoJakartaNamespaceDiagnostic("io/openliberty/sample/jakarta/rest/namespace/valid/ValidRecordAndEnum.java");
     }
 
 }
