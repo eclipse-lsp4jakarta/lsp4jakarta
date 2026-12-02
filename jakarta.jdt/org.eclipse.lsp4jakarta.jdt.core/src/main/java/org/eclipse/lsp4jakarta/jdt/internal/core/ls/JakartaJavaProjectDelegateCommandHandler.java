@@ -62,7 +62,7 @@ public class JakartaJavaProjectDelegateCommandHandler extends AbstractJakartaDel
         JakartaJavaProjectLabelsParams params = new JakartaJavaProjectLabelsParams();
         params.setUri(javaFileUri);
         params.setTypes(types);
-        params.setIncludeJakartaVersions(getBoolean(obj, "includeJakartaVersions"));
+        params.setComputeJakartaVersions(getBoolean(obj, "computeJakartaVersions"));
         return ProjectLabelManager.getInstance().getProjectLabelInfo(params, JDTUtilsLSImpl.getInstance(), monitor);
     }
 }

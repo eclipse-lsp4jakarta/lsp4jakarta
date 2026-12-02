@@ -109,7 +109,7 @@ public class JakartaTextDocumentService implements TextDocumentService {
     private CompletableFuture<List<JakartaVersion>> detectJakartaVersions(String fileUri) {
         JakartaJavaProjectLabelsParams labelsParams = new JakartaJavaProjectLabelsParams();
         labelsParams.setUri(fileUri);
-        labelsParams.setIncludeJakartaVersions(true);
+        labelsParams.setComputeJakartaVersions(true);
         return jakartaLanguageServer.getJavaProjectLabels(labelsParams).thenApply(projectInfo -> projectInfo != null ? projectInfo.getJakartaVersions() : Collections.<JakartaVersion> emptyList());
     }
 

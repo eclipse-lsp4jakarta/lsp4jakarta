@@ -72,15 +72,15 @@ public class ProjectLabelManager {
      *
      * @param project Eclipse project.
      * @param types the Java type list to check.
-     * @param includeJakartaVersions true to analyze the classpath and return the Jakarta versions,
+     * @param computeJakartaVersions true to analyze the classpath and return the Jakarta versions,
      *            false to return an empty version list without any analysis.
      * @return project label results for the given Eclipse project.
      */
-    private ProjectLabelInfoEntry getProjectLabelInfo(IProject project, List<String> types, boolean includeJakartaVersions) {
+    private ProjectLabelInfoEntry getProjectLabelInfo(IProject project, List<String> types, boolean computeJakartaVersions) {
         String uri = JDTJakartaUtils.getProjectURI(project);
         if (uri != null) {
             return new ProjectLabelInfoEntry(uri, project.getName(), getProjectLabels(project,
-                                                                                      types), includeJakartaVersions ? JakartaVersionFinder.getJakartaVersions(project) : Collections.emptyList());
+                                                                                      types), computeJakartaVersions ? JakartaVersionFinder.getJakartaVersions(project) : Collections.emptyList());
         }
         return null;
     }
@@ -100,7 +100,7 @@ public class ProjectLabelManager {
             // The uri doesn't belong to an Eclipse project
             return ProjectLabelInfoEntry.EMPTY_PROJECT_INFO;
         }
-        return getProjectLabelInfo(project, params.getTypes(), params.isIncludeJakartaVersions());
+        return getProjectLabelInfo(project, params.getTypes(), params.isComputeJakartaVersions());
     }
 
     private static IProject findProject(String uri, IJDTUtils utils) {
