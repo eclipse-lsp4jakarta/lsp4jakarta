@@ -1,4 +1,4 @@
-package io.openliberty.sample.jakarta.namespace;
+package io.openliberty.sample.jakarta.rest.namespace.valid;
 
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
