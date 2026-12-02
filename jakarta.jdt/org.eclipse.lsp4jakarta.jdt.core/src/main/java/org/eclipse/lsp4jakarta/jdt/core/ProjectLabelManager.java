@@ -77,7 +77,6 @@ public class ProjectLabelManager {
      * @return project label results for the given Eclipse project.
      */
     private ProjectLabelInfoEntry getProjectLabelInfo(IProject project, List<String> types, boolean includeJakartaVersions) {
-        System.out.print("----- includeJakartaVersions -----" + includeJakartaVersions);
         String uri = JDTJakartaUtils.getProjectURI(project);
         if (uri != null) {
             return new ProjectLabelInfoEntry(uri, project.getName(), getProjectLabels(project,

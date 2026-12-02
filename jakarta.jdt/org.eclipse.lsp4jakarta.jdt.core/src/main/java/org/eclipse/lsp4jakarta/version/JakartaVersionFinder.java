@@ -138,7 +138,6 @@ public class JakartaVersionFinder {
 
     /**
      * Returns the Jakarta EE versions detected on the classpath of the given project.
-     * The result is also recorded in {@link JakartaVersionManager}.
      *
      * @param project the Eclipse project
      * @return the detected Jakarta EE versions, or an empty list if the project is not a Java project
@@ -156,7 +155,7 @@ public class JakartaVersionFinder {
         } catch (JavaModelException e) {
             e.printStackTrace();
         }
-        return JakartaVersionManager.getInstance().getVersion(javaProject.getElementName(), javaProject, entries);
+        return analyzeClasspath(entries, javaProject);
     }
 
     private static boolean isUnknownVersion(List<JakartaVersion> detectedVersions) {
