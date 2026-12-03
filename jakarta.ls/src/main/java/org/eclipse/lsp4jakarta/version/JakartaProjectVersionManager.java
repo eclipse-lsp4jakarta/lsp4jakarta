@@ -119,15 +119,17 @@ public class JakartaProjectVersionManager {
     public boolean isVersionAvailable(String projectUri) {
         synchronized (lockFor(projectUri)) {
             if (projectVersions.containsKey(projectUri)) {
+                LOGGER.info("Jakarta EE version cache HIT (memory) for project: " + projectUri);
                 return true;
             }
 
             VersionData versionData = JakartaVersionFileStore.readVersionData(projectUri);
             if (versionData != null) {
                 projectVersions.put(projectUri, versionData);
-                LOGGER.info("Loaded Jakarta EE version " + versionData.getVersion() + " from file for project: " + projectUri);
+                LOGGER.info("Jakarta EE version cache HIT (file): loaded " + versionData.getVersion() + " for project: " + projectUri);
                 return true;
             }
+            LOGGER.info("Jakarta EE version cache MISS for project: " + projectUri);
             return false;
         }
     }

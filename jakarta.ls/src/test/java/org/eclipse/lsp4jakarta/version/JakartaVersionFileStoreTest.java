@@ -39,7 +39,7 @@ public class JakartaVersionFileStoreTest {
     public TemporaryFolder tmp = new TemporaryFolder();
 
     private static VersionData sample() {
-        return new VersionData("Jakarta EE 10", SelectionMode.USER_SELECTED, Arrays.asList("Jakarta EE 10", "Jakarta EE 9 / 9.1"));
+        return new VersionData("Jakarta EE 10", SelectionMode.USER_SELECTED, Arrays.asList("Jakarta EE 10", "Jakarta EE 9"));
     }
 
     private Path projectWithSpace() throws IOException {
