@@ -24,9 +24,6 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -59,9 +56,9 @@ public class JakartaProjectVersionManager {
     private static final String DEFAULT_VERSION_STRATEGY = loadDefaultVersionStrategy();
 
     private final Map<String, VersionData> projectVersions = new ConcurrentHashMap<>();
+    // Version selection prompts waiting for the user's answer, by project
     private final Map<String, CompletableFuture<String>> versionRequestsInFlight = new ConcurrentHashMap<>();
     private final Map<String, Object> projectLocks = new ConcurrentHashMap<>();
-    private final ExecutorService executor = Executors.newCachedThreadPool();
 
     private final Function<Map<String, Object>, CompletableFuture<String>> versionSelector;
     private final BooleanSupplier versionSelectorSupported;
@@ -138,8 +135,8 @@ public class JakartaProjectVersionManager {
      * Detects the Jakarta versions of a project and sets or requests its version.
      * Call it when {@link #isVersionAvailable(String)} is false. It returns
      * immediately; the {@code onVersionResolved} callback is invoked once the
-     * version is known. If a selection request is already pending, no new
-     * request is sent.
+     * version is known. If a selection prompt is already open, no new prompt is
+     * sent: the answer of the open one revalidates the project.
      *
      * @param projectUri the project URI
      * @param fileUri the URI of a Java file of the project, used to find the project
@@ -147,20 +144,11 @@ public class JakartaProjectVersionManager {
     public void resolve(String projectUri, String fileUri) {
         versionDetector.apply(fileUri).thenAcceptAsync(detectedVersions -> {
             synchronized (lockFor(projectUri)) {
-                CompletableFuture<String> existingRequest = versionRequestsInFlight.get(projectUri);
-                if (existingRequest != null) {
-                    existingRequest.thenAcceptAsync(version -> {
-                        if (version != null) {
-                            onVersionResolved.accept(projectUri);
-                        }
-                        // If null (cancelled), the request that sent the prompt applies the default and revalidates
-                    }, executor);
-                    return;
+                if (!versionRequestsInFlight.containsKey(projectUri)) {
+                    applyDetectedVersions(projectUri, detectedVersions, "initial selection");
                 }
-
-                applyDetectedVersions(projectUri, detectedVersions, "initial selection");
             }
-        }, executor);
+        });
     }
 
     /**
@@ -207,7 +195,7 @@ public class JakartaProjectVersionManager {
             synchronized (lockFor(projectUri)) {
                 applyDetectedVersions(projectUri, detectedVersions, "reset");
             }
-        }, executor);
+        });
     }
 
     /**
@@ -236,29 +224,14 @@ public class JakartaProjectVersionManager {
     }
 
     /**
-     * Releases all resources: cancels pending selection requests, clears the
-     * caches and shuts down the executor, waiting up to 5 seconds for running tasks.
+     * Releases all resources: cancels pending selection prompts and clears the caches.
      * Version files on disk are kept so versions survive server restarts.
      */
     public void shutdown() {
-        versionRequestsInFlight.values().forEach(future -> {
-            if (!future.isDone()) {
-                future.cancel(true);
-            }
-        });
+        versionRequestsInFlight.values().forEach(future -> future.cancel(true));
         versionRequestsInFlight.clear();
         projectVersions.clear();
         projectLocks.clear();
-
-        executor.shutdown();
-        try {
-            if (!executor.awaitTermination(5, TimeUnit.SECONDS)) {
-                executor.shutdownNow();
-            }
-        } catch (InterruptedException e) {
-            executor.shutdownNow();
-            Thread.currentThread().interrupt();
-        }
     }
 
     /**
@@ -319,7 +292,10 @@ public class JakartaProjectVersionManager {
 
         versionRequest.thenAcceptAsync(selectedVersion -> {
             synchronized (projectLock) {
-                versionRequestsInFlight.remove(projectUri);
+                if (!versionRequestsInFlight.remove(projectUri, versionRequest)) {
+                    // The version was reset while this prompt was open
+                    return;
+                }
 
                 if (selectedVersion != null) {
                     store(projectUri, new VersionData(selectedVersion, SelectionMode.USER_SELECTED, versions));
@@ -331,9 +307,9 @@ public class JakartaProjectVersionManager {
                     onVersionResolved.accept(projectUri);
                 }
             }
-        }, executor).exceptionally(ex -> {
+        }).exceptionally(ex -> {
             synchronized (projectLock) {
-                versionRequestsInFlight.remove(projectUri);
+                versionRequestsInFlight.remove(projectUri, versionRequest);
                 LOGGER.severe("Error during version selection (" + context + ") for project " + projectUri + ": " + ex.getMessage());
             }
             return null;
