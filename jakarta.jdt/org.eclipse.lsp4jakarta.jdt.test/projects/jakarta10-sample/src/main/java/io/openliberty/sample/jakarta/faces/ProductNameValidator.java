@@ -1,4 +1,4 @@
-package org.example.faces;
+package io.openliberty.sample.jakarta.faces;
 
 import jakarta.faces.application.FacesMessage;
 import jakarta.faces.component.UIComponent;

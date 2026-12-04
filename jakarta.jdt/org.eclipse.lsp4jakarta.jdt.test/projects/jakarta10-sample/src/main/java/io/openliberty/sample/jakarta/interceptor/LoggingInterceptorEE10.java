@@ -1,4 +1,4 @@
-package org.example.interceptor;
+package io.openliberty.sample.jakarta.interceptor;
 
 import jakarta.interceptor.AroundInvoke;
 import jakarta.interceptor.Interceptor;

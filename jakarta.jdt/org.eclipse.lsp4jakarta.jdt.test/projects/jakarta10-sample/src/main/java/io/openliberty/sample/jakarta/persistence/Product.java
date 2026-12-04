@@ -1,4 +1,4 @@
-package org.example.persistence;
+package io.openliberty.sample.jakarta.persistence;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
