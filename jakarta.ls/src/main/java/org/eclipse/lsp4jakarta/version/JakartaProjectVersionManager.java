@@ -57,7 +57,7 @@ public class JakartaProjectVersionManager {
 
     private final Map<String, VersionData> projectVersions = new ConcurrentHashMap<>();
     // Version selection prompts waiting for the user's answer, by project
-    private final Map<String, CompletableFuture<String>> versionRequestsInFlight = new ConcurrentHashMap<>();
+    private final Map<String, CompletableFuture<String>> activeVersionRequests = new ConcurrentHashMap<>();
     private final Map<String, Object> projectLocks = new ConcurrentHashMap<>();
 
     private final Function<Map<String, Object>, CompletableFuture<String>> versionSelector;
@@ -116,24 +116,24 @@ public class JakartaProjectVersionManager {
     public boolean isVersionAvailable(String projectUri) {
         synchronized (lockFor(projectUri)) {
             if (projectVersions.containsKey(projectUri)) {
-                LOGGER.info("Jakarta EE version cache HIT (memory) for project: " + projectUri);
+                LOGGER.info("Jakarta EE version loaded from in-memory cache for project: " + projectUri);
                 return true;
             }
 
             VersionData versionData = JakartaVersionFileStore.readVersionData(projectUri);
             if (versionData != null) {
                 projectVersions.put(projectUri, versionData);
-                LOGGER.info("Jakarta EE version cache HIT (file): loaded " + versionData.getVersion() + " for project: " + projectUri);
+                LOGGER.info("Jakarta EE version " + versionData.getVersion() + " loaded from version file for project: " + projectUri);
                 return true;
             }
-            LOGGER.info("Jakarta EE version cache MISS for project: " + projectUri);
+            LOGGER.info("Jakarta EE version not found in cache or version file for project: " + projectUri);
             return false;
         }
     }
 
     /**
      * Detects the Jakarta versions of a project and sets or requests its version.
-     * Call it when {@link #isVersionAvailable(String)} is false. It returns
+     * Call it when {@link #isVersionAvailable(String) isVersionAvailable(projectUri)} is false. It returns
      * immediately; the {@code onVersionResolved} callback is invoked once the
      * version is known. If a selection prompt is already open, no new prompt is
      * sent: the answer of the open one revalidates the project.
@@ -144,7 +144,7 @@ public class JakartaProjectVersionManager {
     public void resolve(String projectUri, String fileUri) {
         versionDetector.apply(fileUri).thenAcceptAsync(detectedVersions -> {
             synchronized (lockFor(projectUri)) {
-                if (!versionRequestsInFlight.containsKey(projectUri)) {
+                if (!activeVersionRequests.containsKey(projectUri)) {
                     applyDetectedVersions(projectUri, detectedVersions, "initial selection");
                 }
             }
@@ -215,7 +215,7 @@ public class JakartaProjectVersionManager {
                 LOGGER.info("Deleted version file for project: " + projectUri);
             }
 
-            CompletableFuture<String> existingRequest = versionRequestsInFlight.remove(projectUri);
+            CompletableFuture<String> existingRequest = activeVersionRequests.remove(projectUri);
             if (existingRequest != null && !existingRequest.isDone()) {
                 existingRequest.cancel(true);
                 LOGGER.info("Cancelled in-flight version request for project: " + projectUri);
@@ -228,8 +228,8 @@ public class JakartaProjectVersionManager {
      * Version files on disk are kept so versions survive server restarts.
      */
     public void shutdown() {
-        versionRequestsInFlight.values().forEach(future -> future.cancel(true));
-        versionRequestsInFlight.clear();
+        activeVersionRequests.values().forEach(future -> future.cancel(true));
+        activeVersionRequests.clear();
         projectVersions.clear();
         projectLocks.clear();
     }
@@ -288,11 +288,11 @@ public class JakartaProjectVersionManager {
         params.put("versions", versions);
 
         CompletableFuture<String> versionRequest = versionSelector.apply(params);
-        versionRequestsInFlight.put(projectUri, versionRequest);
+        activeVersionRequests.put(projectUri, versionRequest);
 
         versionRequest.thenAcceptAsync(selectedVersion -> {
             synchronized (projectLock) {
-                if (!versionRequestsInFlight.remove(projectUri, versionRequest)) {
+                if (!activeVersionRequests.remove(projectUri, versionRequest)) {
                     // The version was reset while this prompt was open
                     return;
                 }
@@ -309,7 +309,7 @@ public class JakartaProjectVersionManager {
             }
         }).exceptionally(ex -> {
             synchronized (projectLock) {
-                versionRequestsInFlight.remove(projectUri, versionRequest);
+                activeVersionRequests.remove(projectUri, versionRequest);
                 LOGGER.severe("Error during version selection (" + context + ") for project " + projectUri + ": " + ex.getMessage());
             }
             return null;
