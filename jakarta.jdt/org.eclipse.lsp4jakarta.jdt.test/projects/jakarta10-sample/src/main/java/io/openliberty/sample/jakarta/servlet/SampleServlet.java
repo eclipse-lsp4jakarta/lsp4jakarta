@@ -1,4 +1,4 @@
-package org.example.servlet;
+package io.openliberty.sample.jakarta.servlet;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;

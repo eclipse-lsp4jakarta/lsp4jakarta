@@ -1,4 +1,4 @@
-package org.example.rest;
+package io.openliberty.sample.jakarta.rest;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.validation.Valid;
@@ -12,8 +12,8 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
-import org.example.persistence.Product;
-import org.example.persistence.ProductRepository;
+import io.openliberty.sample.jakarta.persistence.Product;
+import io.openliberty.sample.jakarta.persistence.ProductRepository;
 
 import java.util.List;
 

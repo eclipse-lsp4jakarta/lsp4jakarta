@@ -1,4 +1,4 @@
-package org.example.websocket;
+package io.openliberty.sample.jakarta.websocket;
 
 import jakarta.websocket.OnClose;
 import jakarta.websocket.OnError;
