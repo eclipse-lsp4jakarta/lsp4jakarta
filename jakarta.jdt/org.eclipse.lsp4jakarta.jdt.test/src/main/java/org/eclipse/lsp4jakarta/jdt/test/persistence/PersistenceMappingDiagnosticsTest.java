@@ -758,15 +758,15 @@ public class PersistenceMappingDiagnosticsTest extends BaseJakartaTest {
         JakartaJavaDiagnosticsParams diagnosticsParams = new JakartaJavaDiagnosticsParams();
         diagnosticsParams.setUris(Arrays.asList(uri));
 
-        // Line 30 (0-based 29): @AttributeOverride(name = "city", column = @Column(name = "EMP_CITY"))
-        Diagnostic overrideOnListRelationship = d(29, 4, 74,
+        // Line 21 (0-based 20): @AttributeOverride(name = "city", column = @Column(name = "EMP_CITY"))
+        Diagnostic overrideOnListRelationship = d(20, 4, 74,
                                                   "@AttributeOverride is only valid on a field or property annotated with @Embedded, @EmbeddedId, @ElementCollection, or on a Map annotated with @OneToMany or @ManyToMany.",
                                                   DiagnosticSeverity.Error, "jakarta-persistence", "AttributeOverrideOnNonEmbeddedField");
 
         assertJavaDiagnostics(diagnosticsParams, IJDT_UTILS, overrideOnListRelationship);
 
         JakartaJavaCodeActionParams codeActionParams = createCodeActionParams(uri, overrideOnListRelationship);
-        TextEdit removeAttributeOverride = te(29, 4, 30, 4, "");
+        TextEdit removeAttributeOverride = te(20, 4, 21, 4, "");
         CodeAction removeAttributeOverrideAction = ca(uri, "Remove @AttributeOverride", overrideOnListRelationship, removeAttributeOverride);
 
         assertJavaCodeAction(codeActionParams, IJDT_UTILS, removeAttributeOverrideAction);
@@ -788,8 +788,8 @@ public class PersistenceMappingDiagnosticsTest extends BaseJakartaTest {
         JakartaJavaDiagnosticsParams diagnosticsParams = new JakartaJavaDiagnosticsParams();
         diagnosticsParams.setUris(Arrays.asList(uri));
 
-        // Line 24 (0-based 23): @AttributeOverride(name = "zipcode", column = @Column(name = "ID_ZIP"))
-        Diagnostic zipcodeNotInAddress = d(23, 4, 75,
+        // Line 15 (0-based 14): @AttributeOverride(name = "zipcode", column = @Column(name = "ID_ZIP"))
+        Diagnostic zipcodeNotInAddress = d(14, 4, 75,
                                            "The name \"zipcode\" in @AttributeOverride does not match any declared field or property in \"Address\".",
                                            DiagnosticSeverity.Error, "jakarta-persistence", "InvalidAttributeOverrideName");
 
@@ -812,8 +812,8 @@ public class PersistenceMappingDiagnosticsTest extends BaseJakartaTest {
         JakartaJavaDiagnosticsParams diagnosticsParams = new JakartaJavaDiagnosticsParams();
         diagnosticsParams.setUris(Arrays.asList(uri));
 
-        // Line 24 (0-based 23): @AssociationOverride(name = "supervisor", joinColumns = @JoinColumn(name = "SUP_ID"))
-        Diagnostic supervisorNotInheritedFromMappedSuperclass = d(23, 0, 85,
+        // Line 15 (0-based 14): @AssociationOverride(name = "supervisor", joinColumns = @JoinColumn(name = "SUP_ID"))
+        Diagnostic supervisorNotInheritedFromMappedSuperclass = d(14, 0, 85,
                                                                   "The name \"supervisor\" in @AssociationOverride cannot be resolved: no @MappedSuperclass was found in the superclass hierarchy of \"InvalidOverrideNoSuperclass\".",
                                                                   DiagnosticSeverity.Error, "jakarta-persistence", "InvalidAssociationOverrideName");
 
@@ -833,8 +833,8 @@ public class PersistenceMappingDiagnosticsTest extends BaseJakartaTest {
         JakartaJavaDiagnosticsParams diagnosticsParams = new JakartaJavaDiagnosticsParams();
         diagnosticsParams.setUris(Arrays.asList(uri));
 
-        // Line 23 (0-based 22): @AssociationOverride(name = "supervisor", joinColumns = @JoinColumn(name = "SUP_ID"))
-        Diagnostic supervisorInNonMappedSuperclass = d(22, 0, 85,
+        // Line 14 (0-based 13): @AssociationOverride(name = "supervisor", joinColumns = @JoinColumn(name = "SUP_ID"))
+        Diagnostic supervisorInNonMappedSuperclass = d(13, 0, 85,
                                                        "The name \"supervisor\" in @AssociationOverride cannot be resolved: no @MappedSuperclass was found in the superclass hierarchy of \"InvalidOverrideNonMappedSuperclass\".",
                                                        DiagnosticSeverity.Error, "jakarta-persistence", "InvalidAssociationOverrideName");
 
