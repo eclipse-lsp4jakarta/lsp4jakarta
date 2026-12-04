@@ -1,4 +1,4 @@
-package org.example.persistence;
+package io.openliberty.sample.jakarta.persistence;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;

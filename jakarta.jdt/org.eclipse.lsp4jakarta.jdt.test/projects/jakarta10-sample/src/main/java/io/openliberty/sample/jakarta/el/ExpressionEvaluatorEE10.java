@@ -1,4 +1,4 @@
-package org.example.el;
+package io.openliberty.sample.jakarta.el;
 
 import jakarta.el.ELContext;
 import jakarta.el.ELProcessor;

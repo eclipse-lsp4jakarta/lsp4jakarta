@@ -1,4 +1,4 @@
-package org.example.mail;
+package io.openliberty.sample.jakarta.mail;
 
 import jakarta.mail.Address;
 import jakarta.mail.Message;
