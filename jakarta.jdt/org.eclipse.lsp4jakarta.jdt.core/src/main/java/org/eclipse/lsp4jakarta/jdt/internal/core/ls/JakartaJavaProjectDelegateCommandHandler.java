@@ -51,16 +51,18 @@ public class JakartaJavaProjectDelegateCommandHandler extends AbstractJakartaDel
             throw new UnsupportedOperationException(String.format(
                                                                   "Command '%s' must be called with one JakartaJavaProjectLabelsParams argument!", commandId));
         }
-        // Get project name from the java file URI
+        // Get project name from the project URI or the java file URI
         String javaFileUri = getString(obj, "uri");
-        if (javaFileUri == null) {
+        String projectUri = getString(obj, "projectUri");
+        if (javaFileUri == null && projectUri == null) {
             throw new UnsupportedOperationException(String.format(
-                                                                  "Command '%s' must be called with required JakartaJavaProjectLabelsParams.uri (java file URI)!",
+                                                                  "Command '%s' must be called with required JakartaJavaProjectLabelsParams.uri (java file URI) or JakartaJavaProjectLabelsParams.projectUri!",
                                                                   commandId));
         }
         List<String> types = getStringList(obj, "types");
         JakartaJavaProjectLabelsParams params = new JakartaJavaProjectLabelsParams();
         params.setUri(javaFileUri);
+        params.setProjectUri(projectUri);
         params.setTypes(types);
         params.setComputeJakartaVersions(getBoolean(obj, "computeJakartaVersions"));
         return ProjectLabelManager.getInstance().getProjectLabelInfo(params, JDTUtilsLSImpl.getInstance(), monitor);

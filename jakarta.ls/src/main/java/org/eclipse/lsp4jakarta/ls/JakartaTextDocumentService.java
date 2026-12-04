@@ -103,12 +103,14 @@ public class JakartaTextDocumentService implements TextDocumentService {
     }
 
     /**
-     * Asks the client for the Jakarta versions of the project that contains the given file.
+     * Asks the client for the Jakarta versions of a project. The project is found from the given
+     * file URI, or from the project URI when there is no file URI (reset).
      * This is the only place where the project labels are requested with the (costly) classpath analysis.
      */
-    private CompletableFuture<List<JakartaVersion>> detectJakartaVersions(String fileUri) {
+    private CompletableFuture<List<JakartaVersion>> detectJakartaVersions(String projectUri, String fileUri) {
         JakartaJavaProjectLabelsParams labelsParams = new JakartaJavaProjectLabelsParams();
         labelsParams.setUri(fileUri);
+        labelsParams.setProjectUri(projectUri);
         labelsParams.setComputeJakartaVersions(true);
         return jakartaLanguageServer.getJavaProjectLabels(labelsParams).thenApply(projectInfo -> projectInfo != null ? projectInfo.getJakartaVersions() : Collections.<JakartaVersion> emptyList());
     }
@@ -403,7 +405,6 @@ public class JakartaTextDocumentService implements TextDocumentService {
      * @param projectUri The project URI to reset version for
      */
     public void resetVersionAndRevalidate(String projectUri) {
-        List<String> openFileUris = documents.all().stream().map(TextDocument::getUri).collect(Collectors.toList());
-        versionManager.reset(projectUri, openFileUris);
+        versionManager.reset(projectUri);
     }
 }

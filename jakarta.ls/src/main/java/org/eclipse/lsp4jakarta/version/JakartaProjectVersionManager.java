@@ -15,8 +15,6 @@ package org.eclipse.lsp4jakarta.version;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Path;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -24,6 +22,7 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -63,7 +62,7 @@ public class JakartaProjectVersionManager {
     private final Function<Map<String, Object>, CompletableFuture<String>> versionSelector;
     private final BooleanSupplier versionSelectorSupported;
     private final Consumer<String> onVersionResolved;
-    private final Function<String, CompletableFuture<List<JakartaVersion>>> versionDetector;
+    private final BiFunction<String, String, CompletableFuture<List<JakartaVersion>>> versionDetector;
 
     /**
      * Creates a version manager.
@@ -71,13 +70,14 @@ public class JakartaProjectVersionManager {
      * @param versionSelector sends the version selection request to the client and returns the chosen version
      * @param versionSelectorSupported tells whether the client is able to let the user select a version
      * @param onVersionResolved called with the project URI each time a version is set asynchronously
-     * @param versionDetector analyzes the classpath of the project that contains the given file URI
-     *            and returns the detected Jakarta versions
+     * @param versionDetector analyzes the classpath of the project and returns the detected Jakarta versions.
+     *            It receives the project URI and the URI of a Java file of the project, which is null
+     *            when no file is available (reset)
      */
     public JakartaProjectVersionManager(Function<Map<String, Object>, CompletableFuture<String>> versionSelector,
                                         BooleanSupplier versionSelectorSupported,
                                         Consumer<String> onVersionResolved,
-                                        Function<String, CompletableFuture<List<JakartaVersion>>> versionDetector) {
+                                        BiFunction<String, String, CompletableFuture<List<JakartaVersion>>> versionDetector) {
         this.versionSelector = versionSelector;
         this.versionSelectorSupported = versionSelectorSupported;
         this.onVersionResolved = onVersionResolved;
@@ -139,10 +139,10 @@ public class JakartaProjectVersionManager {
      * sent: the answer of the open one revalidates the project.
      *
      * @param projectUri the project URI
-     * @param fileUri the URI of a Java file of the project, used to find the project
+     * @param fileUri the URI of a Java file of the project
      */
     public void resolve(String projectUri, String fileUri) {
-        versionDetector.apply(fileUri).thenAcceptAsync(detectedVersions -> {
+        versionDetector.apply(projectUri, fileUri).thenAcceptAsync(detectedVersions -> {
             synchronized (lockFor(projectUri)) {
                 if (!activeVersionRequests.containsKey(projectUri)) {
                     applyDetectedVersions(projectUri, detectedVersions, "initial selection");
@@ -162,9 +162,8 @@ public class JakartaProjectVersionManager {
      * </p>
      *
      * @param projectUri the project URI
-     * @param openFileUris the URIs of the open files, one of which must belong to the project
      */
-    public void reset(String projectUri, Collection<String> openFileUris) {
+    public void reset(String projectUri) {
         if (projectUri == null || projectUri.isEmpty()) {
             LOGGER.warning("Cannot reset version: project URI is null or empty");
             return;
@@ -172,22 +171,8 @@ public class JakartaProjectVersionManager {
 
         clear(projectUri);
 
-        // The project labels need a file URI (not a project URI) because the file is used to find the project.
-        // Use the first open file that belongs to this project.
-        // File URIs are compared as paths because projectUri is a plain OS path (e.g. C:\proj or /home/proj),
-        // which makes it work on Windows, Linux and macOS.
-        Path projectPath = JakartaVersionFileStore.toPath(projectUri);
-        String fileUri = projectPath == null ? null : openFileUris.stream().filter(uri -> {
-            Path filePath = JakartaVersionFileStore.toPath(uri);
-            return filePath != null && filePath.startsWith(projectPath);
-        }).findFirst().orElse(null);
-
-        if (fileUri == null) {
-            LOGGER.warning("No open file found for project: " + projectUri + ", cannot reset version");
-            return;
-        }
-
-        versionDetector.apply(fileUri).thenAcceptAsync(detectedVersions -> {
+        // No file URI is available on reset, the project is found from its URI
+        versionDetector.apply(projectUri, null).thenAcceptAsync(detectedVersions -> {
             if (detectedVersions.isEmpty()) {
                 LOGGER.warning("No versions detected for project: " + projectUri);
                 return;

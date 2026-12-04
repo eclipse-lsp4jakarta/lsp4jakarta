@@ -56,7 +56,7 @@ public class JakartaProjectVersionManagerTest {
         manager = new JakartaProjectVersionManager(params -> answer, () -> selectorSupported, uri -> {
             resolved.add(uri);
             resolvedLatch.countDown();
-        }, fileUri -> CompletableFuture.completedFuture(DETECTED));
+        }, (projectUri, fileUri) -> CompletableFuture.completedFuture(DETECTED));
         return manager;
     }
 

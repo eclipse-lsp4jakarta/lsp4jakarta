@@ -28,6 +28,8 @@ public class JakartaJavaProjectLabelsParams {
 
     private String uri;
 
+    private String projectUri;
+
     private List<String> types;
 
     private boolean computeJakartaVersions;
@@ -48,6 +50,24 @@ public class JakartaJavaProjectLabelsParams {
      */
     public void setUri(String uri) {
         this.uri = uri;
+    }
+
+    /**
+     * Returns the project uri.
+     *
+     * @return the project uri, only used when the Java file uri is not set
+     */
+    public String getProjectUri() {
+        return projectUri;
+    }
+
+    /**
+     * Set the project uri.
+     *
+     * @param projectUri the project uri.
+     */
+    public void setProjectUri(String projectUri) {
+        this.projectUri = projectUri;
     }
 
     /**
