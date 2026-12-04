@@ -1,4 +1,4 @@
-package org.example.langmodel;
+package io.openliberty.sample.jakarta.langmodel;
 
 import jakarta.enterprise.lang.model.AnnotationInfo;
 import jakarta.enterprise.lang.model.AnnotationMember;
