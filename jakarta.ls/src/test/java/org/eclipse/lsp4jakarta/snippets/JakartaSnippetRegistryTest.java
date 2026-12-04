@@ -213,7 +213,7 @@ public class JakartaSnippetRegistryTest {
         snippetsContextTest(servletMultipartConfigSnippet, "jakarta.servlet.http.HttpServlet", JavaCursorContextKind.IN_EMPTY_FILE);
         snippetsContextTest(servletWebListenerSnippet, "jakarta.servlet.ServletContextListener", JavaCursorContextKind.IN_EMPTY_FILE);
         snippetsContextTest(servletServletSecuritySnippet, "jakarta.servlet.http.HttpServlet", JavaCursorContextKind.IN_EMPTY_FILE);
-        snippetsContextTest(servletConnectionSnippet, "jakarta.servlet.http.HttpServlet", JavaCursorContextKind.IN_EMPTY_FILE);
+        snippetsContextTest(servletConnectionSnippet, "jakarta.servlet.ServletConnection", JavaCursorContextKind.BEFORE_METHOD);
     }
 
     /**
