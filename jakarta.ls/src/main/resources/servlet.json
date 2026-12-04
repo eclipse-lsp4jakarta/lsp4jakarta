@@ -239,5 +239,32 @@
 			"type": "jakarta.annotation.sql.DataSourceDefinition",
 			"contentType": "class"
 		}
+	},
+	"Jakarta Servlet - ServletConnection": {
+		"prefix": "servlet_connection",
+		"body": [
+			"/**",
+			" * Handles HTTP GET requests and reads the connection details from the ServletConnection.",
+			" * ",
+			" * @param req the request, used to obtain the ServletConnection",
+			" * @param res the response",
+			" * @throws ServletException if the request cannot be handled",
+			" * @throws IOException if an I/O error occurs while handling the request",
+			" */",
+			"@Override",
+			"protected void doGet(HttpServletRequest req, HttpServletResponse res) throws ServletException, IOException {",
+			"\tServletConnection ${1:sConn} = req.getServletConnection();",
+			"\tString connectionId = ${1:sConn}.getConnectionId();",
+			"\tString protocol = ${1:sConn}.getProtocol();",
+			"\tString protocolConnectionId = ${1:sConn}.getProtocolConnectionId();",
+			"\tboolean secure = ${1:sConn}.isSecure();",
+			"\t// ${2:Use the connection details here}",
+			"}"
+		],
+		"description": "doGet method that gets the ServletConnection from the request",
+		"context": {
+			"type": "jakarta.servlet.ServletConnection",
+			"contentType": "method"
+		}
 	}
 }
