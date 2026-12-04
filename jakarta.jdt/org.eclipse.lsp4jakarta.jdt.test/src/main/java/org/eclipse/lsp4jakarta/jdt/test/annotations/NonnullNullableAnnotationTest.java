@@ -40,7 +40,7 @@ public class NonnullNullableAnnotationTest extends BaseJakartaTest {
 
     @Test
     public void NonnullNullableConflict() throws Exception {
-        IJavaProject javaProject = loadJavaProject("jakarta-sample", "");
+        IJavaProject javaProject = loadJavaProject("jakarta10-sample", "");
         IFile javaFile = javaProject.getProject().getFile(new Path("src/main/java/io/openliberty/sample/jakarta/annotations/NonnullNullableConflict.java"));
         String uri = javaFile.getLocation().toFile().toURI().toString();
 
@@ -62,7 +62,7 @@ public class NonnullNullableAnnotationTest extends BaseJakartaTest {
 
     @Test
     public void testNullableOnPrimitiveTypesInvalid() throws Exception {
-        IJavaProject javaProject = loadJavaProject("jakarta-sample", "");
+        IJavaProject javaProject = loadJavaProject("jakarta10-sample", "");
         IFile javaFile = javaProject.getProject().getFile(new Path("src/main/java/io/openliberty/sample/jakarta/annotations/NullablePrimitiveTypeInvalid.java"));
         String uri = javaFile.getLocation().toFile().toURI().toString();
 
@@ -108,7 +108,7 @@ public class NonnullNullableAnnotationTest extends BaseJakartaTest {
 
     @Test
     public void testNullableOnPrimitiveTypesValid() throws Exception {
-        IJavaProject javaProject = loadJavaProject("jakarta-sample", "");
+        IJavaProject javaProject = loadJavaProject("jakarta10-sample", "");
         IFile javaFile = javaProject.getProject().getFile(new Path("src/main/java/io/openliberty/sample/jakarta/annotations/NullablePrimitiveTypeValid.java"));
         String uri = javaFile.getLocation().toFile().toURI().toString();
 
