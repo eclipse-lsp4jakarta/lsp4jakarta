@@ -11,9 +11,7 @@ import java.io.PrintWriter;
 
 /**
  * Sample Servlet using:
- *  - Jakarta Servlet 5.0  (EE 9)
- *
- * Note: jakarta.inject-api removed — version 2.0.1 is identical across EE 9, EE 10, and EE 11.
+ *  - Jakarta Servlet 6.0  (EE 10)
  */
 @WebServlet("/hello")
 public class SampleServlet extends HttpServlet {

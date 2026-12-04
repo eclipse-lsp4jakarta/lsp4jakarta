@@ -12,12 +12,9 @@ import java.util.Properties;
 
 /**
  * Sample Mail sender using:
- *  - Jakarta Mail 2.0 (EE 9)
- *
- * Replaces jakarta.inject-api:2.0.1 which shares the same version across EE 9, EE 10 and EE 11
- * and therefore cannot be used as a version-distinct EE 9 marker dependency.
+ *  - Jakarta Mail 2.1 (EE 10)
  */
-public class MailSenderEE9 {
+public class MailSender {
 
     public void send(String to, String subject, String body) throws MessagingException {
         Properties props = new Properties();

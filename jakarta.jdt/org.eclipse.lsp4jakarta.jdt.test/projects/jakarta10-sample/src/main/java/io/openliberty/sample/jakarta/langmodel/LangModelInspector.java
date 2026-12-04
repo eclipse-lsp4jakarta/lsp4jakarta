@@ -7,7 +7,7 @@ import jakarta.enterprise.lang.model.types.Type;
 
 /**
  * Sample using Jakarta Lang Model 4.0 (EE 10).
- * Introduced in EE 10 — EE 9=n/a, EE 10=4.0.1, EE 11=4.1.0 — version-distinct per tier.
+ * Introduced in EE 10.
  *
  * The Lang Model API is used by CDI portable extensions and build-time
  * extension processors to inspect class declarations at build time.

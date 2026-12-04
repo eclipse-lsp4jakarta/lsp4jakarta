@@ -13,7 +13,6 @@ import java.lang.annotation.Target;
 
 /**
  * Sample using Jakarta Interceptor 2.1 (EE 10).
- * EE 9=2.0.0, EE 10=2.1.0, EE 11=2.2.0 — version-distinct per tier.
  */
 @Interceptor
 @LoggingInterceptorEE10.LoggedEE10

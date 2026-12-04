@@ -22,9 +22,6 @@ import java.util.List;
  *  - Jakarta REST (JAX-RS) 3.1   (EE 10)
  *  - Jakarta CDI 4.0             (EE 10)
  *  - Jakarta Bean Validation 3.0 (EE 10)
- *
- * Note: @Inject (jakarta.inject-api:2.0.1) removed — that version is identical across EE 9, EE 10
- * and EE 11, making it version-ambiguous. ProductRepository is instantiated directly instead.
  */
 @Path("/products")
 @ApplicationScoped

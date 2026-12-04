@@ -7,7 +7,6 @@ import jakarta.el.ValueExpression;
 
 /**
  * Sample using Jakarta Expression Language 5.0 (EE 10).
- * EE 9=4.0.0, EE 10=5.0.1, EE 11=6.0.0 — version-distinct per tier.
  */
 public class ExpressionEvaluatorEE10 {
 

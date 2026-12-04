@@ -12,9 +12,6 @@ import java.util.List;
  * Sample repository using:
  *  - Jakarta Persistence 3.1  (EE 10)
  *  - Jakarta Annotation 2.1   (EE 10)
- *
- * Note: @Stateless (jakarta.ejb-api:4.0.1) removed — that version is identical in EE 10 and EE 11,
- * making it version-ambiguous. Replaced by jakarta.mail-api:2.1.3 as the EE 10 marker dependency.
  */
 public class ProductRepository {
 

@@ -11,7 +11,7 @@ import java.io.IOException;
 
 /**
  * Sample WebSocket endpoint using:
- *  - Jakarta WebSocket 2.0 (EE 9)
+ *  - Jakarta WebSocket 2.1 (EE 10)
  */
 @ServerEndpoint("/chat")
 public class ChatEndpoint {
