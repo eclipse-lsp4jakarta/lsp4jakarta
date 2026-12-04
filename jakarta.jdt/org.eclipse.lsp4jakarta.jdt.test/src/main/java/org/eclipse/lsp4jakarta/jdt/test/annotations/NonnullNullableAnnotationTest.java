@@ -39,7 +39,7 @@ public class NonnullNullableAnnotationTest extends BaseJakartaTest {
 
     @Test
     public void NonnullNullableConflict() throws Exception {
-        IJavaProject javaProject = loadJavaProject("jakarta-sample", "");
+        IJavaProject javaProject = loadJavaProject("jakarta10-sample", "");
         IFile javaFile = javaProject.getProject().getFile(new Path("src/main/java/io/openliberty/sample/jakarta/annotations/NonnullNullableConflict.java"));
         String uri = javaFile.getLocation().toFile().toURI().toString();
 
