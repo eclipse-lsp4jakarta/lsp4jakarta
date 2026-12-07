@@ -22,9 +22,7 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
+import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -57,13 +55,14 @@ public class JakartaProjectVersionManager {
     private static final String DEFAULT_VERSION_STRATEGY = loadDefaultVersionStrategy();
 
     private final Map<String, VersionData> projectVersions = new ConcurrentHashMap<>();
-    private final Map<String, CompletableFuture<String>> versionRequestsInFlight = new ConcurrentHashMap<>();
+    // Version selection prompts waiting for the user's answer, by project
+    private final Map<String, CompletableFuture<String>> activeVersionRequests = new ConcurrentHashMap<>();
     private final Map<String, Object> projectLocks = new ConcurrentHashMap<>();
-    private final ExecutorService executor = Executors.newCachedThreadPool();
 
     private final Function<Map<String, Object>, CompletableFuture<String>> versionSelector;
     private final BooleanSupplier versionSelectorSupported;
     private final Consumer<String> onVersionResolved;
+    private final BiFunction<String, String, CompletableFuture<List<JakartaVersion>>> versionDetector;
 
     /**
      * Creates a version manager.
@@ -71,22 +70,18 @@ public class JakartaProjectVersionManager {
      * @param versionSelector sends the version selection request to the client and returns the chosen version
      * @param versionSelectorSupported tells whether the client is able to let the user select a version
      * @param onVersionResolved called with the project URI each time a version is set asynchronously
+     * @param versionDetector analyzes the classpath of the project and returns the detected Jakarta versions.
+     *            It receives the project URI and the URI of a Java file of the project, which is null
+     *            when no file is available (reset)
      */
     public JakartaProjectVersionManager(Function<Map<String, Object>, CompletableFuture<String>> versionSelector,
                                         BooleanSupplier versionSelectorSupported,
-                                        Consumer<String> onVersionResolved) {
+                                        Consumer<String> onVersionResolved,
+                                        BiFunction<String, String, CompletableFuture<List<JakartaVersion>>> versionDetector) {
         this.versionSelector = versionSelector;
         this.versionSelectorSupported = versionSelectorSupported;
         this.onVersionResolved = onVersionResolved;
-    }
-
-    /**
-     * Returns the executor used for asynchronous version handling.
-     *
-     * @return the executor, shut down by {@link #shutdown()}
-     */
-    public ExecutorService getExecutor() {
-        return executor;
+        this.versionDetector = versionDetector;
     }
 
     /**
@@ -111,45 +106,81 @@ public class JakartaProjectVersionManager {
     }
 
     /**
-     * Ensures that a version is available for the project.
-     * <p>
-     * The version is taken from the cache or the version file when possible.
-     * Otherwise it is set or requested asynchronously and the
-     * {@code onVersionResolved} callback is invoked once it is known. If a
-     * selection request is already pending, no new request is sent.
-     * </p>
+     * Tells whether the version of the project is already known, either in the
+     * memory cache or in the version file (which is then loaded into the cache).
+     * When it is, there is no need to analyze the classpath.
      *
      * @param projectUri the project URI
-     * @param detectedVersions the versions detected on the project's classpath
-     * @return true if the version is already available, false if it is still being resolved
+     * @return true if the version is available
      */
-    public boolean resolve(String projectUri, List<JakartaVersion> detectedVersions) {
+    public boolean isVersionAvailable(String projectUri) {
         synchronized (lockFor(projectUri)) {
             if (projectVersions.containsKey(projectUri)) {
+                LOGGER.info("Jakarta EE version loaded from in-memory cache for project: " + projectUri);
                 return true;
             }
 
             VersionData versionData = JakartaVersionFileStore.readVersionData(projectUri);
             if (versionData != null) {
                 projectVersions.put(projectUri, versionData);
-                LOGGER.info("Loaded Jakarta EE version " + versionData.getVersion() + " from file for project: " + projectUri);
+                LOGGER.info("Jakarta EE version " + versionData.getVersion() + " loaded from version file for project: " + projectUri);
                 return true;
             }
-
-            CompletableFuture<String> existingRequest = versionRequestsInFlight.get(projectUri);
-            if (existingRequest != null) {
-                existingRequest.thenAcceptAsync(version -> {
-                    if (version != null) {
-                        onVersionResolved.accept(projectUri);
-                    }
-                    // If null (cancelled), the request that sent the prompt applies the default and revalidates
-                }, executor);
-                return false;
-            }
-
-            applyDetectedVersions(projectUri, detectedVersions, "initial selection");
+            LOGGER.info("Jakarta EE version not found in cache or version file for project: " + projectUri);
             return false;
         }
+    }
+
+    /**
+     * Detects the Jakarta versions of a project and sets or requests its version.
+     * Call it when {@link #isVersionAvailable(String) isVersionAvailable(projectUri)} is false. It returns
+     * immediately; the {@code onVersionResolved} callback is invoked once the
+     * version is known. If a selection prompt is already open, no new prompt is
+     * sent: the answer of the open one revalidates the project.
+     *
+     * @param projectUri the project URI
+     * @param fileUri the URI of a Java file of the project
+     */
+    public void resolve(String projectUri, String fileUri) {
+        versionDetector.apply(projectUri, fileUri).thenAcceptAsync(detectedVersions -> {
+            synchronized (lockFor(projectUri)) {
+                if (!activeVersionRequests.containsKey(projectUri)) {
+                    applyDetectedVersions(projectUri, detectedVersions, "initial selection");
+                }
+            }
+        });
+    }
+
+    /**
+     * Resets the version of a project: forgets the current version, then detects
+     * the Jakarta versions again and sets or requests the new version. It returns
+     * immediately; the {@code onVersionResolved} callback is invoked once the new
+     * version is known.
+     * <p>
+     * The cache and the version file are cleared first, so the classpath analysis
+     * always runs to get up-to-date versions.
+     * </p>
+     *
+     * @param projectUri the project URI
+     */
+    public void reset(String projectUri) {
+        if (projectUri == null || projectUri.isEmpty()) {
+            LOGGER.warning("Cannot reset version: project URI is null or empty");
+            return;
+        }
+
+        clear(projectUri);
+
+        // No file URI is available on reset, the project is found from its URI
+        versionDetector.apply(projectUri, null).thenAcceptAsync(detectedVersions -> {
+            if (detectedVersions.isEmpty()) {
+                LOGGER.warning("No versions detected for project: " + projectUri);
+                return;
+            }
+            synchronized (lockFor(projectUri)) {
+                applyDetectedVersions(projectUri, detectedVersions, "reset");
+            }
+        });
     }
 
     /**
@@ -158,7 +189,7 @@ public class JakartaProjectVersionManager {
      *
      * @param projectUri the project URI
      */
-    public void clear(String projectUri) {
+    private void clear(String projectUri) {
         synchronized (lockFor(projectUri)) {
             VersionData oldVersionData = projectVersions.remove(projectUri);
             if (oldVersionData != null) {
@@ -169,7 +200,7 @@ public class JakartaProjectVersionManager {
                 LOGGER.info("Deleted version file for project: " + projectUri);
             }
 
-            CompletableFuture<String> existingRequest = versionRequestsInFlight.remove(projectUri);
+            CompletableFuture<String> existingRequest = activeVersionRequests.remove(projectUri);
             if (existingRequest != null && !existingRequest.isDone()) {
                 existingRequest.cancel(true);
                 LOGGER.info("Cancelled in-flight version request for project: " + projectUri);
@@ -178,50 +209,14 @@ public class JakartaProjectVersionManager {
     }
 
     /**
-     * Sets or requests the version of a project after {@link #clear(String)},
-     * based on the freshly detected versions. Unlike {@link #resolve}, it does
-     * not consult the cache or the version file.
-     *
-     * @param projectUri the project URI
-     * @param detectedVersions the versions detected on the project's classpath
-     */
-    public void resolveAfterReset(String projectUri, List<JakartaVersion> detectedVersions) {
-        synchronized (lockFor(projectUri)) {
-            applyDetectedVersions(projectUri, detectedVersions, "reset");
-        }
-    }
-
-    /**
-     * Clears the in-memory version cache of all projects. Version files on disk are kept.
-     */
-    public void clearCache() {
-        projectVersions.clear();
-    }
-
-    /**
-     * Releases all resources: cancels pending selection requests, clears the
-     * caches and shuts down the executor, waiting up to 5 seconds for running tasks.
+     * Releases all resources: cancels pending selection prompts and clears the caches.
      * Version files on disk are kept so versions survive server restarts.
      */
     public void shutdown() {
-        versionRequestsInFlight.values().forEach(future -> {
-            if (!future.isDone()) {
-                future.cancel(true);
-            }
-        });
-        versionRequestsInFlight.clear();
+        activeVersionRequests.values().forEach(future -> future.cancel(true));
+        activeVersionRequests.clear();
         projectVersions.clear();
         projectLocks.clear();
-
-        executor.shutdown();
-        try {
-            if (!executor.awaitTermination(5, TimeUnit.SECONDS)) {
-                executor.shutdownNow();
-            }
-        } catch (InterruptedException e) {
-            executor.shutdownNow();
-            Thread.currentThread().interrupt();
-        }
     }
 
     /**
@@ -278,11 +273,14 @@ public class JakartaProjectVersionManager {
         params.put("versions", versions);
 
         CompletableFuture<String> versionRequest = versionSelector.apply(params);
-        versionRequestsInFlight.put(projectUri, versionRequest);
+        activeVersionRequests.put(projectUri, versionRequest);
 
         versionRequest.thenAcceptAsync(selectedVersion -> {
             synchronized (projectLock) {
-                versionRequestsInFlight.remove(projectUri);
+                if (!activeVersionRequests.remove(projectUri, versionRequest)) {
+                    // The version was reset while this prompt was open
+                    return;
+                }
 
                 if (selectedVersion != null) {
                     store(projectUri, new VersionData(selectedVersion, SelectionMode.USER_SELECTED, versions));
@@ -294,9 +292,9 @@ public class JakartaProjectVersionManager {
                     onVersionResolved.accept(projectUri);
                 }
             }
-        }, executor).exceptionally(ex -> {
+        }).exceptionally(ex -> {
             synchronized (projectLock) {
-                versionRequestsInFlight.remove(projectUri);
+                activeVersionRequests.remove(projectUri, versionRequest);
                 LOGGER.severe("Error during version selection (" + context + ") for project " + projectUri + ": " + ex.getMessage());
             }
             return null;

@@ -28,7 +28,11 @@ public class JakartaJavaProjectLabelsParams {
 
     private String uri;
 
+    private String projectUri;
+
     private List<String> types;
+
+    private boolean computeJakartaVersions;
 
     /**
      * Returns the Java file uri.
@@ -46,6 +50,24 @@ public class JakartaJavaProjectLabelsParams {
      */
     public void setUri(String uri) {
         this.uri = uri;
+    }
+
+    /**
+     * Returns the project uri.
+     *
+     * @return the project uri, only used when the Java file uri is not set
+     */
+    public String getProjectUri() {
+        return projectUri;
+    }
+
+    /**
+     * Set the project uri.
+     *
+     * @param projectUri the project uri.
+     */
+    public void setProjectUri(String projectUri) {
+        this.projectUri = projectUri;
     }
 
     /**
@@ -70,5 +92,24 @@ public class JakartaJavaProjectLabelsParams {
      */
     public void setTypes(List<String> types) {
         this.types = types;
+    }
+
+    /**
+     * Returns true if the Jakarta versions of the project must be computed
+     * (which triggers a classpath analysis) and false otherwise.
+     *
+     * @return true if the Jakarta versions must be computed, false by default
+     */
+    public boolean isComputeJakartaVersions() {
+        return computeJakartaVersions;
+    }
+
+    /**
+     * Set whether the Jakarta versions of the project must be computed.
+     *
+     * @param computeJakartaVersions true to compute the Jakarta versions.
+     */
+    public void setComputeJakartaVersions(boolean computeJakartaVersions) {
+        this.computeJakartaVersions = computeJakartaVersions;
     }
 }

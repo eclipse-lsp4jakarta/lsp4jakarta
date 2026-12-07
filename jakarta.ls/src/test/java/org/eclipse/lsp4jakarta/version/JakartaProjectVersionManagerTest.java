@@ -36,6 +36,8 @@ public class JakartaProjectVersionManagerTest {
 
     private static final List<JakartaVersion> DETECTED = Arrays.asList(JakartaVersion.EE_10, JakartaVersion.EE_9, JakartaVersion.EE_11);
 
+    private static final String FILE_URI = "file:///project/A.java";
+
     @Rule
     public TemporaryFolder tmp = new TemporaryFolder();
 
@@ -54,7 +56,7 @@ public class JakartaProjectVersionManagerTest {
         manager = new JakartaProjectVersionManager(params -> answer, () -> selectorSupported, uri -> {
             resolved.add(uri);
             resolvedLatch.countDown();
-        });
+        }, (projectUri, fileUri) -> CompletableFuture.completedFuture(DETECTED));
         return manager;
     }
 
@@ -63,7 +65,8 @@ public class JakartaProjectVersionManagerTest {
         String project = project();
         JakartaProjectVersionManager m = manager(CompletableFuture.completedFuture(JakartaVersion.EE_10.getLabel()), true);
 
-        assertFalse(m.resolve(project, DETECTED));
+        assertFalse(m.isVersionAvailable(project));
+        m.resolve(project, FILE_URI);
         assertTrue(resolvedLatch.await(5, TimeUnit.SECONDS));
 
         VersionData data = m.getVersionData(project);
@@ -78,7 +81,7 @@ public class JakartaProjectVersionManagerTest {
         String project = project();
         JakartaProjectVersionManager m = manager(CompletableFuture.completedFuture(null), true);
 
-        assertFalse(m.resolve(project, DETECTED));
+        m.resolve(project, FILE_URI);
         assertTrue(resolvedLatch.await(5, TimeUnit.SECONDS));
 
         VersionData data = m.getVersionData(project);
@@ -94,7 +97,8 @@ public class JakartaProjectVersionManagerTest {
         String project = project();
         JakartaProjectVersionManager m = manager(new CompletableFuture<>(), false);
 
-        assertFalse(m.resolve(project, DETECTED));
+        m.resolve(project, FILE_URI);
+        assertTrue(resolvedLatch.await(5, TimeUnit.SECONDS));
 
         VersionData data = m.getVersionData(project);
         assertNotNull(data);

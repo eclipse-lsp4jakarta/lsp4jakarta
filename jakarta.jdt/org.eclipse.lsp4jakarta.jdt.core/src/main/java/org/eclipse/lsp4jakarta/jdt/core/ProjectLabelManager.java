@@ -59,7 +59,7 @@ public class ProjectLabelManager {
         IProject[] projects = ResourcesPlugin.getWorkspace().getRoot().getProjects();
 
         for (IProject project : projects) {
-            ProjectLabelInfoEntry info = getProjectLabelInfo(project, null);
+            ProjectLabelInfoEntry info = getProjectLabelInfo(project, null, true);
             if (info != null) {
                 results.add(info);
             }
@@ -72,32 +72,55 @@ public class ProjectLabelManager {
      *
      * @param project Eclipse project.
      * @param types the Java type list to check.
+     * @param computeJakartaVersions true to analyze the classpath and return the Jakarta versions,
+     *            false to return an empty version list without any analysis.
      * @return project label results for the given Eclipse project.
      */
-    private ProjectLabelInfoEntry getProjectLabelInfo(IProject project, List<String> types) {
+    private ProjectLabelInfoEntry getProjectLabelInfo(IProject project, List<String> types, boolean computeJakartaVersions) {
         String uri = JDTJakartaUtils.getProjectURI(project);
         if (uri != null) {
-            return new ProjectLabelInfoEntry(uri, project.getName(), getProjectLabels(project, types), JakartaVersionFinder.getJakartaVersions(project));
+            return new ProjectLabelInfoEntry(uri, project.getName(), getProjectLabels(project,
+                                                                                      types), computeJakartaVersions ? JakartaVersionFinder.getJakartaVersions(project) : Collections.emptyList());
         }
         return null;
     }
 
     /**
-     * Returns project label results for the given Java file uri parameter.
+     * Returns project label results for the Java file uri or the project uri
+     * of the given parameter. The Java file uri takes precedence when set; the
+     * project uri is only used when there is no Java file uri.
      *
-     * @param params the Java file uri parameter.
+     * @param params the project uri or Java file uri parameter.
      * @param utils the JDT utilities.
      * @param monitor the progress monitor.
-     * @return project label results for the given Java file uri parameter.
+     * @return project label results for the given parameter.
      */
     public ProjectLabelInfoEntry getProjectLabelInfo(JakartaJavaProjectLabelsParams params, IJDTUtils utils,
                                                      IProgressMonitor monitor) {
-        IProject project = findProject(params.getUri(), utils);
+        IProject project = params.getUri() != null ? findProject(params.getUri(), utils) : findProjectByUri(params.getProjectUri());
         if (project == null) {
             // The uri doesn't belong to an Eclipse project
             return ProjectLabelInfoEntry.EMPTY_PROJECT_INFO;
         }
-        return getProjectLabelInfo(project, params.getTypes());
+        return getProjectLabelInfo(project, params.getTypes(), params.isComputeJakartaVersions());
+    }
+
+    /**
+     * Returns the workspace project whose URI (see
+     * {@link JDTJakartaUtils#getProjectURI(IProject)}) is the given project URI.
+     * Each module of a multi-module build is its own project, so the match is
+     * exact for a module.
+     *
+     * @param projectUri the project URI.
+     * @return the project with the given project URI, or null if there is none.
+     */
+    private static IProject findProjectByUri(String projectUri) {
+        for (IProject project : ResourcesPlugin.getWorkspace().getRoot().getProjects()) {
+            if (project.getLocation() != null && projectUri.equals(JDTJakartaUtils.getProjectURI(project))) {
+                return project;
+            }
+        }
+        return null;
     }
 
     private static IProject findProject(String uri, IJDTUtils utils) {

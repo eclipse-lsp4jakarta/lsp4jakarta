@@ -13,7 +13,6 @@
 
 package org.eclipse.lsp4jakarta.ls;
 
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -63,7 +62,6 @@ import org.eclipse.lsp4jakarta.settings.SharedSettings;
 import org.eclipse.lsp4jakarta.snippets.JavaSnippetCompletionContext;
 import org.eclipse.lsp4jakarta.snippets.SnippetContextForJava;
 import org.eclipse.lsp4jakarta.version.JakartaVersion;
-import org.eclipse.lsp4jakarta.version.JakartaVersionFileStore;
 import org.eclipse.lsp4jakarta.version.JakartaProjectVersionManager;
 import org.eclipse.lsp4jakarta.version.VersionData;
 
@@ -86,7 +84,7 @@ public class JakartaTextDocumentService implements TextDocumentService {
         this.jakartaLanguageServer = jls;
         this.sharedSettings = sharedSettings;
         this.documents = jakartaTextDocuments;
-        this.versionManager = new JakartaProjectVersionManager(this::requestVersionSelection, this::isVersionSelectorSupported, this::revalidateProject);
+        this.versionManager = new JakartaProjectVersionManager(this::requestVersionSelection, this::isVersionSelectorSupported, this::revalidateProject, this::detectJakartaVersions);
         this.validatorDelayer = new ValidatorDelayer<>((javaTextDocument) -> {
             triggerValidationFor(javaTextDocument);
         });
@@ -102,6 +100,19 @@ public class JakartaTextDocumentService implements TextDocumentService {
 
     private void revalidateProject(String projectUri) {
         triggerValidationForAll(Set.of(projectUri));
+    }
+
+    /**
+     * Asks the client for the Jakarta versions of a project. The project is found from the given
+     * file URI, or from the project URI when there is no file URI (reset).
+     * This is the only place where the project labels are requested with the (costly) classpath analysis.
+     */
+    private CompletableFuture<List<JakartaVersion>> detectJakartaVersions(String projectUri, String fileUri) {
+        JakartaJavaProjectLabelsParams labelsParams = new JakartaJavaProjectLabelsParams();
+        labelsParams.setUri(fileUri);
+        labelsParams.setProjectUri(projectUri);
+        labelsParams.setComputeJakartaVersions(true);
+        return jakartaLanguageServer.getJavaProjectLabels(labelsParams).thenApply(projectInfo -> projectInfo != null ? projectInfo.getJakartaVersions() : Collections.<JakartaVersion> emptyList());
     }
 
     @Override
@@ -231,31 +242,34 @@ public class JakartaTextDocumentService implements TextDocumentService {
      * Handles Jakarta EE version selection for a project and triggers validation.
      * This method ensures that:
      * 1. Only one version request is sent per project (even if multiple files open simultaneously)
-     * 2. The didOpen call returns immediately without blocking
+     * 2. The call returns immediately without blocking
      * 3. All callbacks execute on a separate thread pool
      * 4. The selected version is persisted to a .jakartals/jakarta-version file in the project directory
      * 5. Uses in-memory cache for fast access, with file as persistent storage
-     * 6. Validates all opened files in the project after version selection
+     * 6. The classpath analysis is only requested from the client when the version is
+     * neither cached nor stored in the version file
      *
-     * @param document The document that was opened
+     * @param document The document to validate
      */
     private void handleVersionSelectionAndValidate(JakartaTextDocument document) {
         document.executeIfInJakartaProject((projectInfo, cancelChecker) -> {
             // Get the project URI from projectInfo - this is the project-level identifier
             String projectUri = projectInfo.getUri();
-            List<JakartaVersion> detectedVersions = projectInfo.getJakartaVersions();
-            LOGGER.info("versions loaded from backend-----" + detectedVersions);
             if (projectUri == null) {
                 // Project URI not available, skip version selection and run diagnostics directly
                 triggerValidationFor(Arrays.asList(document.getUri()), null);
                 return null;
             }
 
-            // Version already known (cache or file): validate this document only.
-            // Otherwise the manager resolves it asynchronously and revalidates all open files.
-            if (versionManager.resolve(projectUri, detectedVersions)) {
+            // Version already known (cache or file): no analysis needed, validate this document.
+            if (versionManager.isVersionAvailable(projectUri)) {
                 triggerValidationFor(Arrays.asList(document.getUri()), projectUri);
+                return null;
             }
+
+            // Version unknown: the manager detects the versions (Jakarta analysis), then sets or
+            // requests the version and revalidates all open files.
+            versionManager.resolve(projectUri, document.getUri());
             return null;
         }, null, true);
     }
@@ -298,12 +312,7 @@ public class JakartaTextDocumentService implements TextDocumentService {
      * @param document the opened Java file.
      */
     private void triggerValidationFor(JakartaTextDocument document) {
-        document.executeIfInJakartaProject((projectinfo, cancelChecker) -> {
-            String uri = document.getUri();
-            String projectUri = projectinfo != null ? projectinfo.getUri() : null;
-            triggerValidationFor(Arrays.asList(uri), projectUri);
-            return null;
-        }, null, true);
+        handleVersionSelectionAndValidate(document);
     }
 
     /**
@@ -353,14 +362,6 @@ public class JakartaTextDocumentService implements TextDocumentService {
     }
 
     /**
-     * Clears the in-memory version cache for all projects.
-     * Called during server shutdown before full cleanup.
-     */
-    public void clearVersionCache() {
-        versionManager.clearCache();
-    }
-
-    /**
      * Shutdown the text document service and clean up resources.
      * Note: Version files on disk are preserved for persistence across server restarts.
      */
@@ -404,41 +405,6 @@ public class JakartaTextDocumentService implements TextDocumentService {
      * @param projectUri The project URI to reset version for
      */
     public void resetVersionAndRevalidate(String projectUri) {
-        if (projectUri == null || projectUri.isEmpty()) {
-            LOGGER.warning("Cannot reset version: project URI is null or empty");
-            return;
-        }
-
-        versionManager.clear(projectUri);
-
-        // getJavaProjectLabels needs a file URI (not a project URI) — findProject calls
-        // utils.findFile(uri) which only resolves files, not directories.
-        // Use the first open file that belongs to this project.
-        // Document URIs are file URIs while projectUri is a plain OS path (e.g. C:\proj or /home/proj),
-        // so compare them as paths to work on Windows, Linux and macOS.
-        Path projectPath = JakartaVersionFileStore.toPath(projectUri);
-        String fileUri = projectPath == null ? null : documents.all().stream().map(TextDocument::getUri).filter(u -> {
-            Path documentPath = JakartaVersionFileStore.toPath(u);
-            return documentPath != null && documentPath.startsWith(projectPath);
-        }).findFirst().orElse(null);
-
-        if (fileUri == null) {
-            LOGGER.warning("No open file found for project: " + projectUri + ", cannot reset version");
-            return;
-        }
-
-        JakartaJavaProjectLabelsParams labelsParams = new JakartaJavaProjectLabelsParams();
-        labelsParams.setUri(fileUri);
-        jakartaLanguageServer.getJavaProjectLabels(labelsParams).thenAcceptAsync(projectInfo -> {
-            if (projectInfo == null) {
-                LOGGER.warning("No project info found for file: " + fileUri);
-                return;
-            }
-            if (projectInfo.getJakartaVersions().isEmpty()) {
-                LOGGER.warning("No versions detected for project: " + projectUri);
-                return;
-            }
-            versionManager.resolveAfterReset(projectUri, projectInfo.getJakartaVersions());
-        }, versionManager.getExecutor());
+        versionManager.reset(projectUri);
     }
 }
