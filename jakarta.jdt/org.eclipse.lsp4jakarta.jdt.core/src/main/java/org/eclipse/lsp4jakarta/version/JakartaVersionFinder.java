@@ -1,7 +1,6 @@
 package org.eclipse.lsp4jakarta.version;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -75,7 +74,6 @@ public class JakartaVersionFinder {
      */
     public static List<JakartaVersion> analyzeClasspath(IClasspathEntry[] entries, IJavaProject javaProject, DetectionStrategy strategy) {
         List<JakartaVersion> detectedVersions = new ArrayList<>();
-
         switch (strategy) {
             case MANIFEST:
                 detectedVersions = manifestDetector.detectVersion(entries);
@@ -140,7 +138,6 @@ public class JakartaVersionFinder {
 
     /**
      * Returns the Jakarta EE versions detected on the classpath of the given project.
-     * The result is also recorded in {@link JakartaVersionManager}.
      *
      * @param project the Eclipse project
      * @return the detected Jakarta EE versions, or an empty list if the project is not a Java project
@@ -158,16 +155,7 @@ public class JakartaVersionFinder {
         } catch (JavaModelException e) {
             e.printStackTrace();
         }
-        return JakartaVersionManager.getInstance().getVersion(javaProject.getElementName(), javaProject, entries);
-    }
-
-    /**
-     * Returns a static list of all known Jakarta EE versions (highest first).
-     *
-     * @return all known Jakarta EE versions as a list
-     */
-    public static List<JakartaVersion> getAllKnownVersions() {
-        return Arrays.asList(JakartaVersion.EE_11, JakartaVersion.EE_10, JakartaVersion.EE_9, JakartaVersion.EE_8);
+        return analyzeClasspath(entries, javaProject);
     }
 
     private static boolean isUnknownVersion(List<JakartaVersion> detectedVersions) {
