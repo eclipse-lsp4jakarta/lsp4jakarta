@@ -156,9 +156,15 @@ public class ServletUriPatternQuickFix implements IJavaCodeActionParticipant {
                            && !old.startsWith(Constants.EXTENSION_MAPPING_PREFIX)
                            && !old.isEmpty()) ? Constants.FORWARD_SLASH + old : old;
         } else if (JakartaCodeActionId.ServletRemoveFragmentUrlPattern.getId().equals(actionId)) {
-            return old -> old.contains(Constants.HASH) ? old.substring(0, old.indexOf(Constants.HASH)) : old;
+            return old -> {
+                int idx = old.indexOf(Constants.HASH);
+                return idx != -1 ? old.substring(0, idx) : old;
+            };
         } else if (JakartaCodeActionId.ServletRemoveQueryStringUrlPattern.getId().equals(actionId)) {
-            return old -> old.contains(Constants.QUESTION_MARK) ? old.substring(0, old.indexOf(Constants.QUESTION_MARK)) : old;
+            return old -> {
+                int idx = old.indexOf(Constants.QUESTION_MARK);
+                return idx != -1 ? old.substring(0, idx) : old;
+            };
         } else if (JakartaCodeActionId.ServletReplaceGlobUrlPattern.getId().equals(actionId)) {
             return old -> old.endsWith(Constants.SPRING_GLOB_PATTERN) ? old.substring(0, old.length() - Constants.SPRING_GLOB_PATTERN.length())
                                                                         + Constants.PATH_MAPPING_SUFFIX : old;
