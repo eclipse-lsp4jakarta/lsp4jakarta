@@ -641,9 +641,9 @@ public class AnnotationDiagnosticsParticipant implements IJavaDiagnosticsPartici
                                                  IAnnotation[] annotations,
                                                  JavaDiagnosticsContext context,
                                                  List<Diagnostic> diagnostics) throws JavaModelException {
-        IAnnotation nonnull = DiagnosticUtils.getMatchedAnnotation(unit, annotations, Constants.NONNULL_FQ_NAME);
+        IAnnotation nonNull = DiagnosticUtils.getMatchedAnnotation(unit, annotations, Constants.NONNULL_FQ_NAME);
         IAnnotation nullable = DiagnosticUtils.getMatchedAnnotation(unit, annotations, Constants.NULLABLE_FQ_NAME);
-        if (nonnull != null && nullable != null) {
+        if (nonNull != null && nullable != null) {
             Range range = PositionUtils.toNameRange(nullable, context.getUtils());
             String message = Messages.getMessage("NonnullNullableConflict", "@Nonnull", "@Nullable", element.getElementName());
             diagnostics.add(context.createDiagnostic(context.getUri(), message, range,
