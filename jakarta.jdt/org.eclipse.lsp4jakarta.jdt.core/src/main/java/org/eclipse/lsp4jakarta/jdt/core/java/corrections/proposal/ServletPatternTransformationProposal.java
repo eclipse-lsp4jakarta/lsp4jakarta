@@ -25,6 +25,7 @@ import org.eclipse.jdt.core.dom.SingleMemberAnnotation;
 import org.eclipse.jdt.core.dom.StringLiteral;
 import org.eclipse.jdt.core.dom.rewrite.ASTRewrite;
 import org.eclipse.lsp4j.CodeActionKind;
+import org.eclipse.lsp4jakarta.jdt.internal.servlet.Constants;
 
 /**
  * CodeAction proposal to transform or sanitize URL pattern string literals in
@@ -62,7 +63,7 @@ public class ServletPatternTransformationProposal extends ASTRewriteCorrectionPr
             for (Object obj : normal.values()) {
                 if (obj instanceof MemberValuePair pair) {
                     String name = pair.getName().getIdentifier();
-                    if (("value".equals(name) || "urlPatterns".equals(name)) && hasLiteral(pair.getValue(), pattern)) {
+                    if ((Constants.VALUE.equals(name) || Constants.URL_PATTERNS.equals(name)) && hasLiteral(pair.getValue(), pattern)) {
                         return true;
                     }
                 }
@@ -99,7 +100,7 @@ public class ServletPatternTransformationProposal extends ASTRewriteCorrectionPr
             for (Object obj : normal.values()) {
                 if (obj instanceof MemberValuePair pair) {
                     String name = pair.getName().getIdentifier();
-                    if ("value".equals(name) || "urlPatterns".equals(name)) {
+                    if (Constants.VALUE.equals(name) || Constants.URL_PATTERNS.equals(name)) {
                         transformExpression(ast, rewrite, pair.getValue(), pair, MemberValuePair.VALUE_PROPERTY);
                     }
                 }
