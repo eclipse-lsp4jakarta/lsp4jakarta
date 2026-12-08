@@ -20,8 +20,9 @@ import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.regex.Pattern;
+
+import org.apache.commons.lang3.StringUtils;
 
 import org.eclipse.jdt.core.IAnnotation;
 import org.eclipse.jdt.core.ICompilationUnit;
@@ -210,13 +211,13 @@ public class ServletUriCanonicalizationValidator {
         }
 
         // §3.5.2 Rejecting Suspicious Sequences: Backslash (\ or %5C)
-        if (pattern.contains(Constants.BACKSLASH) || containsIgnoreCase(pattern, "%5c")) {
+        if (pattern.contains(Constants.BACKSLASH) || StringUtils.containsIgnoreCase(pattern, "%5c")) {
             report(context, uri, range, diagnostics, ErrorCode.ServletUriContainsBackslash,
                    "ServletUriContainsBackslash", pattern);
         }
 
         // §3.5.2 Rejecting Suspicious Sequences: Encoded Forward Slash (%2F)
-        if (containsIgnoreCase(pattern, "%2f")) {
+        if (StringUtils.containsIgnoreCase(pattern, "%2f")) {
             report(context, uri, range, diagnostics, ErrorCode.ServletUriEncodedSlash,
                    "ServletUriEncodedSlash", pattern);
         }
@@ -411,12 +412,5 @@ public class ServletUriCanonicalizationValidator {
                                List<Diagnostic> diagnostics, ErrorCode errorCode,
                                String messageKey, String pattern) {
         report(context, uri, range, diagnostics, errorCode, DiagnosticSeverity.Error, messageKey, pattern);
-    }
-
-    private static boolean containsIgnoreCase(String str, String search) {
-        if (str == null || search == null) {
-            return false;
-        }
-        return str.toLowerCase(Locale.ROOT).contains(search.toLowerCase(Locale.ROOT));
     }
 }
