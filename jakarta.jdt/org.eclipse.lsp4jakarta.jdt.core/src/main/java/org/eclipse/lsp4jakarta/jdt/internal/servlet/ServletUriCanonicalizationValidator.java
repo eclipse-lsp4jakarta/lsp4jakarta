@@ -351,10 +351,9 @@ public class ServletUriCanonicalizationValidator {
 
         for (int i = 0; i < rawSegments.length; i++) {
             String seg = rawSegments[i];
-            boolean isLast = (i == rawSegments.length - 1);
 
-            // §3.5.2 Rejecting Suspicious Sequences: Empty segment with parameters (/;/ or /;param/)
-            if (!isLast && seg.startsWith(Constants.SEMICOLON) && !reportedEmptyWithParam) {
+            // §3.5.2 Rejecting Suspicious Sequences: Empty segment with parameters (/;/ or /;param/ or /foo/;)
+            if (seg.startsWith(Constants.SEMICOLON) && !reportedEmptyWithParam) {
                 report(context, uri, range, diagnostics, ErrorCode.ServletUriEmptySegmentWithParam,
                        "ServletUriEmptySegmentWithParam", pattern);
                 reportedEmptyWithParam = true;
