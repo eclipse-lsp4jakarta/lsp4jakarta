@@ -35,6 +35,7 @@ import org.eclipse.lsp4jakarta.jdt.core.java.codeaction.JavaCodeActionContext;
 import org.eclipse.lsp4jakarta.jdt.core.java.codeaction.JavaCodeActionResolveContext;
 import org.eclipse.lsp4jakarta.jdt.core.java.corrections.proposal.ChangeCorrectionProposal;
 import org.eclipse.lsp4jakarta.jdt.core.java.corrections.proposal.ServletPatternTransformationProposal;
+import org.eclipse.lsp4jakarta.jdt.internal.DiagnosticUtils;
 import org.eclipse.lsp4jakarta.jdt.internal.Messages;
 
 /**
@@ -151,7 +152,7 @@ public class ServletUriPatternQuickFix implements IJavaCodeActionParticipant {
 
     private static UnaryOperator<String> getTransformer(String actionId) {
         if (JakartaCodeActionId.ServletPrefixSlashUrlPattern.getId().equals(actionId)) {
-            return old -> (!old.startsWith(Constants.FORWARD_SLASH)
+            return old -> (!DiagnosticUtils.hasLeadingSlash(old)
                            && !old.startsWith(Constants.EXTENSION_MAPPING_PREFIX)
                            && !old.isEmpty()) ? Constants.FORWARD_SLASH + old : old;
         } else if (JakartaCodeActionId.ServletRemoveFragmentUrlPattern.getId().equals(actionId)) {

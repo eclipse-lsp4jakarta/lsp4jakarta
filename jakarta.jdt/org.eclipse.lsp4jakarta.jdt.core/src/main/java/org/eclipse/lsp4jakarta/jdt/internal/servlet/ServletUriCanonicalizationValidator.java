@@ -43,6 +43,7 @@ import org.eclipse.lsp4j.DiagnosticSeverity;
 import org.eclipse.lsp4j.Range;
 import org.eclipse.lsp4jakarta.jdt.core.java.diagnostics.JavaDiagnosticsContext;
 import org.eclipse.lsp4jakarta.jdt.core.utils.PositionUtils;
+import org.eclipse.lsp4jakarta.jdt.internal.DiagnosticUtils;
 import org.eclipse.lsp4jakarta.jdt.internal.Messages;
 
 /**
@@ -191,7 +192,7 @@ public class ServletUriCanonicalizationValidator {
         boolean isExtensionMapping = pattern.startsWith(Constants.EXTENSION_MAPPING_PREFIX);
 
         // §3.5.2 Rejecting Suspicious Sequences: Leading slash / Section 12.2 Mapping Rules
-        if (!pattern.startsWith(Constants.FORWARD_SLASH) && !isExtensionMapping) {
+        if (!DiagnosticUtils.hasLeadingSlash(pattern) && !isExtensionMapping) {
             report(context, uri, range, diagnostics, ErrorCode.ServletUriMissingLeadingSlash,
                    "ServletUriMissingLeadingSlash", pattern);
         }
@@ -333,7 +334,7 @@ public class ServletUriCanonicalizationValidator {
             cleanPath = cleanPath.substring(0, queryIdx);
         }
 
-        if (cleanPath.startsWith(Constants.FORWARD_SLASH)) {
+        if (DiagnosticUtils.hasLeadingSlash(cleanPath)) {
             cleanPath = cleanPath.substring(1);
         }
 
