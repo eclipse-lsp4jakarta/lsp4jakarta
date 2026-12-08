@@ -283,8 +283,11 @@ public class ServletUriCanonicalizationValidator {
                     int b = Integer.parseInt(pattern.substring(i + 1, i + 3), 16);
                     buffer.write(b);
                     i += 3;
+                } else if (cp <= 0x7F) {
+                    buffer.write(cp);
+                    i++;
                 } else {
-                    byte[] charBytes = new String(Character.toChars(cp)).getBytes(StandardCharsets.UTF_8);
+                    byte[] charBytes = Character.toString(cp).getBytes(StandardCharsets.UTF_8);
                     buffer.write(charBytes, 0, charBytes.length);
                     i += Character.charCount(cp);
                 }
