@@ -321,7 +321,7 @@ public class JakartaServletTest extends BaseJakartaTest {
 
     @Test
     public void missingLeadingSlashServlet() throws Exception {
-        IJavaProject javaProject = loadJavaProject("jakarta-sample", "");
+        IJavaProject javaProject = loadJavaProject("jakarta10-sample", "");
         IFile javaFile = javaProject.getProject().getFile(new Path("src/main/java/io/openliberty/sample/jakarta/servlet/canonicalization/MissingLeadingSlashServlet.java"));
         String uri = javaFile.getLocation().toFile().toURI().toString();
 
@@ -342,7 +342,7 @@ public class JakartaServletTest extends BaseJakartaTest {
 
     @Test
     public void quickFixWithJsonPrimitiveData() throws Exception {
-        IJavaProject javaProject = loadJavaProject("jakarta-sample", "");
+        IJavaProject javaProject = loadJavaProject("jakarta10-sample", "");
         IFile javaFile = javaProject.getProject().getFile(new Path("src/main/java/io/openliberty/sample/jakarta/servlet/canonicalization/WildcardAndGlobFilter.java"));
         String uri = javaFile.getLocation().toFile().toURI().toString();
 
@@ -358,7 +358,7 @@ public class JakartaServletTest extends BaseJakartaTest {
 
     @Test
     public void validExtensionAndRootServlet() throws Exception {
-        IJavaProject javaProject = loadJavaProject("jakarta-sample", "");
+        IJavaProject javaProject = loadJavaProject("jakarta10-sample", "");
         IFile javaFile = javaProject.getProject().getFile(new Path("src/main/java/io/openliberty/sample/jakarta/servlet/canonicalization/ValidExtensionAndRootServlet.java"));
         String uri = javaFile.getLocation().toFile().toURI().toString();
 
@@ -371,7 +371,7 @@ public class JakartaServletTest extends BaseJakartaTest {
     private static final String CANON_DIR = "src/main/java/io/openliberty/sample/jakarta/servlet/canonicalization/";
 
     private String canonUri(String className) throws Exception {
-        IJavaProject javaProject = loadJavaProject("jakarta-sample", "");
+        IJavaProject javaProject = loadJavaProject("jakarta10-sample", "");
         IFile javaFile = javaProject.getProject().getFile(new Path(CANON_DIR + className + ".java"));
         return javaFile.getLocation().toFile().toURI().toString();
     }
@@ -507,7 +507,7 @@ public class JakartaServletTest extends BaseJakartaTest {
 
     @Test
     public void constantReferenceServlet() throws Exception {
-        IJavaProject javaProject = loadJavaProject("jakarta-sample", "");
+        IJavaProject javaProject = loadJavaProject("jakarta10-sample", "");
         IFile javaFile = javaProject.getProject().getFile(new Path("src/main/java/io/openliberty/sample/jakarta/servlet/canonicalization/ConstantReferenceServlet.java"));
         String uri = javaFile.getLocation().toFile().toURI().toString();
 
@@ -528,7 +528,7 @@ public class JakartaServletTest extends BaseJakartaTest {
 
     @Test
     public void fragmentAndQueryServlet() throws Exception {
-        IJavaProject javaProject = loadJavaProject("jakarta-sample", "");
+        IJavaProject javaProject = loadJavaProject("jakarta10-sample", "");
         IFile javaFile = javaProject.getProject().getFile(new Path("src/main/java/io/openliberty/sample/jakarta/servlet/canonicalization/FragmentAndQueryServlet.java"));
         String uri = javaFile.getLocation().toFile().toURI().toString();
 
@@ -557,7 +557,7 @@ public class JakartaServletTest extends BaseJakartaTest {
 
     @Test
     public void encodedAndBackslashServlet() throws Exception {
-        IJavaProject javaProject = loadJavaProject("jakarta-sample", "");
+        IJavaProject javaProject = loadJavaProject("jakarta10-sample", "");
         IFile javaFile = javaProject.getProject().getFile(new Path("src/main/java/io/openliberty/sample/jakarta/servlet/canonicalization/EncodedAndBackslashServlet.java"));
         String uri = javaFile.getLocation().toFile().toURI().toString();
 
@@ -579,32 +579,41 @@ public class JakartaServletTest extends BaseJakartaTest {
 
     @Test
     public void dotSegmentsAndTraversalServlet() throws Exception {
-        IJavaProject javaProject = loadJavaProject("jakarta-sample", "");
+        IJavaProject javaProject = loadJavaProject("jakarta10-sample", "");
         IFile javaFile = javaProject.getProject().getFile(new Path("src/main/java/io/openliberty/sample/jakarta/servlet/canonicalization/DotSegmentsAndTraversalServlet.java"));
         String uri = javaFile.getLocation().toFile().toURI().toString();
 
         JakartaJavaDiagnosticsParams diagnosticsParams = new JakartaJavaDiagnosticsParams();
         diagnosticsParams.setUris(Arrays.asList(uri));
 
-        Diagnostic d1 = d(5, 0, 89,
+        Diagnostic d1 = d(5, 0, 134,
                           "URL pattern '/../foo' must not contain a leading dot-dot segment or resolve above the root.",
                           DiagnosticSeverity.Error, "jakarta-servlet", "ServletUriLeadingDotDotSegment", "/../foo");
-        Diagnostic d2 = d(5, 0, 89,
+        Diagnostic d2 = d(5, 0, 134,
                           "URL pattern '/foo/..;/bar' must not contain dot segments with parameters.",
                           DiagnosticSeverity.Error, "jakarta-servlet", "ServletUriDotSegmentWithParam", "/foo/..;/bar");
-        Diagnostic d3 = d(5, 0, 89,
+        Diagnostic d3 = d(5, 0, 134,
                           "URL pattern '/foo/%2e%2e/bar' must not contain encoded dot segments.",
                           DiagnosticSeverity.Error, "jakarta-servlet", "ServletUriEncodedDotSegment", "/foo/%2e%2e/bar");
-        Diagnostic d4 = d(5, 0, 89,
+        Diagnostic d4 = d(5, 0, 134,
                           "URL pattern '/;/foo/bar' must not contain empty segments with parameters.",
                           DiagnosticSeverity.Error, "jakarta-servlet", "ServletUriEmptySegmentWithParam", "/;/foo/bar");
+        Diagnostic d5 = d(5, 0, 134,
+                          "URL pattern '/foo/;' must not contain empty segments with parameters.",
+                          DiagnosticSeverity.Error, "jakarta-servlet", "ServletUriEmptySegmentWithParam", "/foo/;");
+        Diagnostic d6 = d(5, 0, 134,
+                          "URL pattern '/foo/;jsessionid=123' must not contain empty segments with parameters.",
+                          DiagnosticSeverity.Error, "jakarta-servlet", "ServletUriEmptySegmentWithParam", "/foo/;jsessionid=123");
+        Diagnostic d7 = d(5, 0, 134,
+                          "URL pattern '/;param' must not contain empty segments with parameters.",
+                          DiagnosticSeverity.Error, "jakarta-servlet", "ServletUriEmptySegmentWithParam", "/;param");
 
-        assertJavaDiagnostics(diagnosticsParams, IJDT_UTILS, d1, d2, d3, d4);
+        assertJavaDiagnostics(diagnosticsParams, IJDT_UTILS, d1, d2, d3, d4, d5, d6, d7);
     }
 
     @Test
     public void controlCharAndEncodingServlet() throws Exception {
-        IJavaProject javaProject = loadJavaProject("jakarta-sample", "");
+        IJavaProject javaProject = loadJavaProject("jakarta10-sample", "");
         IFile javaFile = javaProject.getProject().getFile(new Path("src/main/java/io/openliberty/sample/jakarta/servlet/canonicalization/ControlCharAndEncodingServlet.java"));
         String uri = javaFile.getLocation().toFile().toURI().toString();
 
@@ -629,7 +638,7 @@ public class JakartaServletTest extends BaseJakartaTest {
 
     @Test
     public void wildcardAndGlobFilter() throws Exception {
-        IJavaProject javaProject = loadJavaProject("jakarta-sample", "");
+        IJavaProject javaProject = loadJavaProject("jakarta10-sample", "");
         IFile javaFile = javaProject.getProject().getFile(new Path("src/main/java/io/openliberty/sample/jakarta/servlet/canonicalization/WildcardAndGlobFilter.java"));
         String uri = javaFile.getLocation().toFile().toURI().toString();
 
