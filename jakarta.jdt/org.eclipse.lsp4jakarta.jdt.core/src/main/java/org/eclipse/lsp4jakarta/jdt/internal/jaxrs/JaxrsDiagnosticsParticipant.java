@@ -24,10 +24,12 @@ import org.eclipse.jdt.core.IAnnotation;
 import org.eclipse.jdt.core.ICompilationUnit;
 import org.eclipse.jdt.core.ILocalVariable;
 import org.eclipse.jdt.core.IMethod;
+import org.eclipse.jdt.core.IPackageDeclaration;
 import org.eclipse.jdt.core.IType;
 import org.eclipse.jdt.core.JavaModelException;
 import org.eclipse.lsp4j.Diagnostic;
 import org.eclipse.lsp4j.DiagnosticSeverity;
+import org.eclipse.lsp4j.Range;
 import org.eclipse.lsp4jakarta.jdt.core.java.diagnostics.IJavaDiagnosticsParticipant;
 import org.eclipse.lsp4jakarta.jdt.core.java.diagnostics.JavaDiagnosticsContext;
 import org.eclipse.lsp4jakarta.jdt.core.utils.IJDTUtils;
@@ -52,6 +54,8 @@ public class JaxrsDiagnosticsParticipant implements IJavaDiagnosticsParticipant 
             return diagnostics;
         }
 
+        checkInvalidJakartaNamespace(context, unit, uri, diagnostics);
+
         IType[] alltypes = unit.getAllTypes();
 
         for (IType type : alltypes) {
@@ -73,6 +77,27 @@ public class JaxrsDiagnosticsParticipant implements IJavaDiagnosticsParticipant 
 
         return diagnostics;
 
+    }
+
+    /**
+     * Reports a diagnostic on each package declaration that uses the reserved
+     * "jakarta" namespace (either "jakarta" or "jakarta.*").
+     */
+    private void checkInvalidJakartaNamespace(JavaDiagnosticsContext context, ICompilationUnit unit, String uri,
+                                              List<Diagnostic> diagnostics) throws JavaModelException {
+        for (IPackageDeclaration packageDeclaration : unit.getPackageDeclarations()) {
+            String packageName = packageDeclaration.getElementName();
+            if (packageName.equals(Constants.JAKARTA_NAMESPACE)
+                || packageName.startsWith(Constants.JAKARTA_NAMESPACE + ".")) {
+                Range range = PositionUtils.toNameRange(packageDeclaration, context.getUtils());
+                diagnostics.add(context.createDiagnostic(uri,
+                                                         Messages.getMessage("InvalidJakartaNamespace"),
+                                                         range,
+                                                         Constants.DIAGNOSTIC_SOURCE,
+                                                         ErrorCode.InvalidJakartaNamespace,
+                                                         DiagnosticSeverity.Error));
+            }
+        }
     }
 
     private boolean validateSetterMethod(IMethod method) throws JavaModelException {
