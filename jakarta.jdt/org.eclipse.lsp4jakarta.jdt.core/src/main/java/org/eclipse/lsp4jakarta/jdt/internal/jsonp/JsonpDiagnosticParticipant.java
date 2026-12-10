@@ -24,13 +24,23 @@ import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.jdt.core.ICompilationUnit;
 import org.eclipse.jdt.core.JavaModelException;
+import org.eclipse.jdt.core.dom.ASTNode;
+import org.eclipse.jdt.core.dom.BodyDeclaration;
 import org.eclipse.jdt.core.dom.CastExpression;
+import org.eclipse.jdt.core.dom.CompilationUnit;
+import org.eclipse.jdt.core.dom.DoStatement;
+import org.eclipse.jdt.core.dom.EnhancedForStatement;
 import org.eclipse.jdt.core.dom.Expression;
+import org.eclipse.jdt.core.dom.ForStatement;
 import org.eclipse.jdt.core.dom.IMethodBinding;
 import org.eclipse.jdt.core.dom.ITypeBinding;
+import org.eclipse.jdt.core.dom.IVariableBinding;
+import org.eclipse.jdt.core.dom.LambdaExpression;
 import org.eclipse.jdt.core.dom.MethodInvocation;
 import org.eclipse.jdt.core.dom.NullLiteral;
+import org.eclipse.jdt.core.dom.SimpleName;
 import org.eclipse.jdt.core.dom.StringLiteral;
+import org.eclipse.jdt.core.dom.WhileStatement;
 import org.eclipse.jdt.ls.core.internal.JDTUtils;
 import org.eclipse.lsp4j.Diagnostic;
 import org.eclipse.lsp4j.DiagnosticSeverity;
@@ -102,7 +112,94 @@ public class JsonpDiagnosticParticipant implements IJavaDiagnosticsParticipant {
         createDiagnosticsForBuilderInvocations(unit, createArrayBuilderMethodInvocations, diagnostics, context, uri,
                                                Messages.getMessage("ErrorMessageJsonPArrayValueNonNull"),
                                                ErrorCode.InvalidJsonArrayBuilderValue);
+
+        //Used to create warnings for builders populated by manual looping instead of JsonCollectors
+        createWarningsForManualLooping(unit, createObjectBuilderMethodInvocations, diagnostics, context, uri,
+                                       Messages.getMessage("JsonPUseCollectorsForObject"),
+                                       ErrorCode.JsonPUseCollectorsForObject);
+        createWarningsForManualLooping(unit, createArrayBuilderMethodInvocations, diagnostics, context, uri,
+                                       Messages.getMessage("JsonPUseCollectorsForArray"),
+                                       ErrorCode.JsonPUseCollectorsForArray);
         return diagnostics;
+    }
+
+    /**
+     * Creates a warning for each JsonObjectBuilder/JsonArrayBuilder add invocation that
+     * accumulates values from within a loop (for, enhanced for, while, do-while or
+     * forEach lambda), where JsonCollectors could be used instead.
+     *
+     * https://jakarta.ee/specifications/jsonp/2.1/apidocs/jakarta.json/jakarta/json/stream/jsoncollectors
+     *
+     * @param unit
+     * @param invocations the add invocations of a JSON builder
+     * @param diagnostics
+     * @param context
+     * @param uri
+     * @param msg
+     * @param errCode
+     */
+    private void createWarningsForManualLooping(ICompilationUnit unit, List<MethodInvocation> invocations,
+                                                List<Diagnostic> diagnostics, JavaDiagnosticsContext context,
+                                                String uri, String msg, IJavaErrorCode errCode) {
+        for (MethodInvocation mi : invocations) {
+            boolean hasNullArgument = mi.arguments().stream().anyMatch(arg -> isInvalidNullArgument((Expression) arg));
+            if (!hasNullArgument && isAccumulatingInLoop(mi)) {
+                createDiagnostic(unit, diagnostics, context, uri, msg, errCode, mi, DiagnosticSeverity.Warning);
+            }
+        }
+    }
+
+    /**
+     * Checks whether the builder add invocation is inside a loop while the builder
+     * itself is declared outside of that loop.
+     *
+     * @param mi
+     * @return true if the invocation accumulates into a builder across loop iterations
+     */
+    private boolean isAccumulatingInLoop(MethodInvocation mi) {
+        ASTNode loop = getEnclosingLoop(mi);
+        if (loop == null) {
+            return false;
+        }
+        if (mi.getExpression() instanceof SimpleName name && name.resolveBinding() instanceof IVariableBinding binding
+            && mi.getRoot() instanceof CompilationUnit cu) {
+            ASTNode declaration = cu.findDeclaringNode(binding.getVariableDeclaration());
+            // A builder declared inside the loop is not accumulated across iterations
+            return declaration == null || !isDescendant(declaration, loop);
+        }
+        return true;
+    }
+
+    /**
+     * Returns the closest enclosing loop of the node within its body declaration.
+     * A forEach lambda is considered a loop.
+     *
+     * @param node
+     * @return the loop node or null if the node is not in a loop
+     */
+    private ASTNode getEnclosingLoop(ASTNode node) {
+        ASTNode current = node.getParent();
+        while (current != null && !(current instanceof BodyDeclaration)) {
+            if (current instanceof EnhancedForStatement || current instanceof ForStatement
+                || current instanceof WhileStatement || current instanceof DoStatement) {
+                return current;
+            }
+            if (current instanceof LambdaExpression && current.getParent() instanceof MethodInvocation parent
+                && Constants.FOR_EACH_METHOD.equals(parent.getName().getIdentifier())) {
+                return current;
+            }
+            current = current.getParent();
+        }
+        return null;
+    }
+
+    private boolean isDescendant(ASTNode node, ASTNode ancestor) {
+        for (ASTNode current = node; current != null; current = current.getParent()) {
+            if (current == ancestor) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -150,10 +247,16 @@ public class JsonpDiagnosticParticipant implements IJavaDiagnosticsParticipant {
      */
     private void createDiagnostic(ICompilationUnit unit, List<Diagnostic> diagnostics, JavaDiagnosticsContext context,
                                   String uri, String msg, IJavaErrorCode errCode, Expression arg) {
+        createDiagnostic(unit, diagnostics, context, uri, msg, errCode, arg, DiagnosticSeverity.Error);
+    }
+
+    private void createDiagnostic(ICompilationUnit unit, List<Diagnostic> diagnostics, JavaDiagnosticsContext context,
+                                  String uri, String msg, IJavaErrorCode errCode, Expression arg,
+                                  DiagnosticSeverity severity) {
         try {
             Range range = JDTUtils.toRange(unit, arg.getStartPosition(), arg.getLength());
             diagnostics.add(context.createDiagnostic(uri, msg, range, Constants.DIAGNOSTIC_SOURCE, errCode,
-                                                     DiagnosticSeverity.Error));
+                                                     severity));
         } catch (JavaModelException e) {
             LOGGER.log(Level.SEVERE, "Cannot calculate diagnostics", e.getMessage());
         }
