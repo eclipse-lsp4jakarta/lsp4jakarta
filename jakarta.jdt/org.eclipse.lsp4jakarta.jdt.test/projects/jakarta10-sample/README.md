@@ -13,6 +13,7 @@ jakarta10-sample/
     ├── el/              ← ExpressionEvaluatorEE10.java      (EL 5.0)
     ├── faces/           ← ProductNameValidator.java         (Faces 4.0)
     ├── interceptor/     ← LoggingInterceptorEE10.java       (Interceptor 2.1)
+    ├── jsonp/           ← ManualJsonMappingToPojo.java      (JSON-P 2.1 + JSON-B 3.0)
     ├── langmodel/       ← LangModelInspector.java           (Lang Model 4.0)
     ├── mail/            ← MailSender.java                   (Mail 2.1)
     ├── persistence/     ← Product.java, ProductRepository.java (Persistence 3.1 + Validation 3.0 + Annotation 2.1)
@@ -42,6 +43,8 @@ jakarta10-sample/
 | Jakarta EL API | `5.0.1` | `jakarta.el:jakarta.el-api:5.0.1` |
 | Jakarta Interceptor API | `2.1.0` | `jakarta.interceptor:jakarta.interceptor-api:2.1.0` |
 | Jakarta CDI Lang Model | `4.0.1` | `jakarta.enterprise:jakarta.enterprise.lang-model:4.0.1` |
+| Jakarta JSON Processing API | `2.1.0` | `jakarta.json:jakarta.json-api:2.1.0` |
+| Jakarta JSON Binding API | `3.0.0` | `jakarta.json.bind:jakarta.json.bind-api:3.0.0` |
 
 - **Servlet 6.0** — Removed deprecated APIs; adds new `HttpServletRequest`/`HttpServletResponse` methods.
 - **Mail 2.1** — Jakarta Mail API aligned with EE 10.
@@ -55,6 +58,7 @@ jakarta10-sample/
 - **EL 5.0** — Expression Language aligned with EE 10.
 - **Interceptor 2.1** — Interceptor API aligned with EE 10.
 - **CDI Lang Model 4.0** — Introduced in EE 10 for CDI build-compatible extensions.
+- **JSON-P 2.1 / JSON-B 3.0** — JSON Processing and JSON Binding aligned with EE 10.
 
 ---
 

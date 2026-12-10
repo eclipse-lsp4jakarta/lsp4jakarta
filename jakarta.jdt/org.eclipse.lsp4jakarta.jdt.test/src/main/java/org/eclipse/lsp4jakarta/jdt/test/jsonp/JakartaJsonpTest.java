@@ -104,7 +104,7 @@ public class JakartaJsonpTest extends BaseJakartaTest {
 
     @Test
     public void manualJsonMappingToPojo() throws Exception {
-        IJavaProject javaProject = loadJavaProject("jakarta-sample", "");
+        IJavaProject javaProject = loadJavaProject("jakarta10-sample", "");
         IFile javaFile = javaProject.getProject().getFile(
                                                           new Path("src/main/java/io/openliberty/sample/jakarta/jsonp/ManualJsonMappingToPojo.java"));
         String uri = javaFile.getLocation().toFile().toURI().toString();
