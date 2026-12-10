@@ -119,8 +119,7 @@ public class ManualJsonMappingAnalyzer {
         if (parent instanceof VariableDeclarationFragment fragment && fragment.getInitializer() == invocation) {
             return fragment.resolveBinding();
         }
-        // Assignment to an existing variable: json = reader.readObject();
-        // Only a plain variable name is followed. Targets like array[0] or foo().x are not tracked.
+        // json = reader.readObject(); only a plain variable name is followed, not array[0] or foo().x
         if (parent instanceof Assignment assignment && assignment.getRightHandSide() == invocation
             && assignment.getLeftHandSide() instanceof Name name
             && name.resolveBinding() instanceof IVariableBinding variable) {
@@ -142,28 +141,32 @@ public class ManualJsonMappingAnalyzer {
      * a JSON type (JsonNumber, JsonObject, ...) counts only when such a call turns it into a plain value.
      */
     private static boolean isCopiedIntoObject(MethodInvocation getter) {
+        // The stored value is the getter, or the one call chained on it: json.getJsonNumber("x").intValue()
         Expression value = getter;
         if (getter.getParent() instanceof MethodInvocation chained && chained.getExpression() == getter) {
             value = chained;
         }
+        // Raw JSON (JsonObject, JsonArray, ...) stored as it is is not a copy into a plain value
         if (value == getter && returnsJsonType(getter)) {
             return false;
         }
         ASTNode parent = value.getParent();
+        // Setter: user.setName(json.getString("name")). One argument, on a non-JSON class.
         if (parent instanceof MethodInvocation setter && setter.arguments().contains(value)) {
             String declaringClass = ASTUtils.getDeclaringClassName(setter);
             return DiagnosticUtils.isSetterName(setter.getName().getIdentifier()) && setter.arguments().size() == 1
                    && declaringClass != null && !declaringClass.startsWith(Constants.JAKARTA_JSON_PACKAGE_PREFIX);
         }
+        // Constructor: new User(json.getString("name")). JSON and JDK types only convert a value, so skip them.
         if (parent instanceof ClassInstanceCreation creation && creation.arguments().contains(value)) {
             ITypeBinding type = creation.resolveTypeBinding();
             if (type == null) {
                 return false;
             }
             String typeName = type.getQualifiedName();
-            // JDK types (File, BigDecimal, ...) are value conversions, not POJO mapping
             return !typeName.startsWith(Constants.JAKARTA_JSON_PACKAGE_PREFIX) && !typeName.startsWith("java.") && !typeName.startsWith("javax.");
         }
+        // Field assignment: user.email = json.getString("email"). Local variables do not count.
         if (parent instanceof Assignment assignment && assignment.getRightHandSide() == value) {
             Expression target = assignment.getLeftHandSide();
             IBinding binding = null;
