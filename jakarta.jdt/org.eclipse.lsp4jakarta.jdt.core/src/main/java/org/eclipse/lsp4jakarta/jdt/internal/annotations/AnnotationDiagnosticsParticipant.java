@@ -671,7 +671,7 @@ public class AnnotationDiagnosticsParticipant implements IJavaDiagnosticsPartici
         IAnnotation nullable = DiagnosticUtils.getMatchedAnnotation(unit, annotations, Constants.NULLABLE_FQ_NAME);
         if (nullable != null && Primitive.isPrimitiveType(typeSignature)) {
             Range range = PositionUtils.toNameRange(nullable, context.getUtils());
-            String message = Messages.getMessage("InvalidNullableOnPrimitiveType", "@Nullable");
+            String message = Messages.getMessage("InvalidNullableOnPrimitiveType");
             diagnostics.add(context.createDiagnostic(context.getUri(), message, range,
                                                      Constants.DIAGNOSTIC_SOURCE,
                                                      ErrorCode.InvalidNullableOnPrimitiveType,
