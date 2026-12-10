@@ -645,7 +645,7 @@ public class AnnotationDiagnosticsParticipant implements IJavaDiagnosticsPartici
         IAnnotation nullable = DiagnosticUtils.getMatchedAnnotation(unit, annotations, Constants.NULLABLE_FQ_NAME);
         if (nonNull != null && nullable != null) {
             Range range = PositionUtils.toNameRange(nullable, context.getUtils());
-            String message = Messages.getMessage("NonnullNullableConflict", "@Nonnull", "@Nullable", element.getElementName());
+            String message = Messages.getMessage("NonnullNullableConflict", element.getElementName());
             diagnostics.add(context.createDiagnostic(context.getUri(), message, range,
                                                      Constants.DIAGNOSTIC_SOURCE,
                                                      ErrorCode.NonnullNullableConflict,
