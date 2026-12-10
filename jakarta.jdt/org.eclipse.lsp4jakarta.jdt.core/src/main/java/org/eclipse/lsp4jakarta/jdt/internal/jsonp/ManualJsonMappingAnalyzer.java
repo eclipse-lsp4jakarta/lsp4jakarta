@@ -118,6 +118,8 @@ public class ManualJsonMappingAnalyzer {
         if (parent instanceof VariableDeclarationFragment fragment && fragment.getInitializer() == invocation) {
             return fragment.resolveBinding();
         }
+        // Assignment to an existing variable: json = reader.readObject();
+        // Only a plain variable name is followed. Targets like array[0] or foo().x are not tracked.
         if (parent instanceof Assignment assignment && assignment.getRightHandSide() == invocation
             && assignment.getLeftHandSide() instanceof Name name
             && name.resolveBinding() instanceof IVariableBinding variable) {
