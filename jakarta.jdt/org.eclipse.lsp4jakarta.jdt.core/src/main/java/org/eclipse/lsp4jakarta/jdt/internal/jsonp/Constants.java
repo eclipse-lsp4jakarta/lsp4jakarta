@@ -33,6 +33,5 @@ public class Constants {
     public static final String JAKARTA_JSON_READER_FQ_NAME = "jakarta.json.JsonReader";
     public static final String JAKARTA_JSON_OBJECT_FQ_NAME = "jakarta.json.JsonObject";
     public static final String JAKARTA_JSON_PACKAGE_PREFIX = "jakarta.json.";
-    public static final String SETTER_PREFIX = "set";
     public static final String GETTER_PREFIX = "get";
 }

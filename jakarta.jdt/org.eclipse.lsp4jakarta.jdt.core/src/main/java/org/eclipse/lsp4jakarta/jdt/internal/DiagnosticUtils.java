@@ -958,4 +958,16 @@ public class DiagnosticUtils {
         return null;
     }
 
+    /**
+     * Checks whether a method name follows the setter naming convention, which is
+     * {@code set} followed by an upper-case letter.
+     *
+     * @param methodName the method name (e.g. {@code "setName"})
+     * @return true for {@code "setName"}, false for {@code "settings"} or {@code "set"}
+     */
+    public static boolean isSetterName(String methodName) {
+        return methodName != null && methodName.length() > 3 && methodName.startsWith("set")
+               && Character.isUpperCase(methodName.charAt(3));
+    }
+
 }

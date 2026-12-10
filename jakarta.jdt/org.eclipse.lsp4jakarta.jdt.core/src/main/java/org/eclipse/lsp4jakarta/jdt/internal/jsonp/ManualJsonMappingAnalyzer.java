@@ -30,6 +30,7 @@ import org.eclipse.jdt.core.dom.Name;
 import org.eclipse.jdt.core.dom.ParenthesizedExpression;
 import org.eclipse.jdt.core.dom.VariableDeclarationFragment;
 import org.eclipse.lsp4jakarta.jdt.core.ASTUtils;
+import org.eclipse.lsp4jakarta.jdt.internal.DiagnosticUtils;
 
 /**
  * Detects JSON-P code that reads a JsonObject and copies its values into a plain
@@ -134,12 +135,6 @@ public class ManualJsonMappingAnalyzer {
         return returnType != null && returnType.getQualifiedName().startsWith(Constants.JAKARTA_JSON_PACKAGE_PREFIX);
     }
 
-    /** A setter name is "set" followed by an upper-case letter, e.g. setName. */
-    private static boolean isSetterName(String name) {
-        return name.length() > Constants.SETTER_PREFIX.length() && name.startsWith(Constants.SETTER_PREFIX)
-               && Character.isUpperCase(name.charAt(Constants.SETTER_PREFIX.length()));
-    }
-
     /**
      * Checks that the value returned by the getter is stored into a non-JSON object, which means
      * it is passed to a setter or constructor, or assigned to a field. One call on the returned
@@ -157,7 +152,7 @@ public class ManualJsonMappingAnalyzer {
         ASTNode parent = value.getParent();
         if (parent instanceof MethodInvocation setter && setter.arguments().contains(value)) {
             String declaringClass = ASTUtils.getDeclaringClassName(setter);
-            return isSetterName(setter.getName().getIdentifier()) && setter.arguments().size() == 1
+            return DiagnosticUtils.isSetterName(setter.getName().getIdentifier()) && setter.arguments().size() == 1
                    && declaringClass != null && !declaringClass.startsWith(Constants.JAKARTA_JSON_PACKAGE_PREFIX);
         }
         if (parent instanceof ClassInstanceCreation creation && creation.arguments().contains(value)) {
