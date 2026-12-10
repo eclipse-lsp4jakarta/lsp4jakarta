@@ -36,7 +36,7 @@ public class NonnullNullableAnnotationTest extends BaseJakartaTest {
     protected static IJDTUtils IJDT_UTILS = JDTUtilsLSImpl.getInstance();
 
     private static final String MESSAGE = "The @Nonnull and @Nullable annotations are mutually exclusive and must not be used together on '%s'.";
-    private static final String PRIMITIVE_MESSAGE = "The @Nullable annotation cannot be used on primitive types (boolean, byte, char, short, int, long, float, double, void).";
+    private static final String PRIMITIVE_MESSAGE = "The @Nullable annotation cannot be used on primitive types (boolean, byte, char, short, int, long, float, double) or void methods.";
 
     @Test
     public void NonnullNullableConflict() throws Exception {
