@@ -9,7 +9,7 @@ A single-module Maven project that mixes Jakarta EE **9** and **10** API depende
 ```
 jakarta-ee9-ee10-sample/
 ├── pom.xml
-└── src/main/java/org/example/
+└── src/main/java/io/openliberty/multiversion/
     ├── servlet/
     │   ├── SampleServlet.java        ← Jakarta EE 9 (Servlet 5.0 + Inject 2.0)
     │   └── GreetingService.java
@@ -41,7 +41,7 @@ jakarta-ee9-ee10-sample/
 - **Inject 2.0** — Dependency injection annotations (`@Inject`, `@Named`, `@Qualifier`, `@Singleton`) migrated to `jakarta.inject`.
 - **WebSocket 2.0** — Server and client WebSocket API migrated to `jakarta.websocket`. Annotations: `@ServerEndpoint`, `@OnOpen`, `@OnMessage`, `@OnClose`, `@OnError`.
 
-**Used in:** [`SampleServlet.java`](src/main/java/org/example/servlet/SampleServlet.java), [`ChatEndpoint.java`](src/main/java/org/example/websocket/ChatEndpoint.java)
+**Used in:** [`SampleServlet.java`](src/main/java/io/openliberty/multiversion/servlet/SampleServlet.java), [`ChatEndpoint.java`](src/main/java/io/openliberty/multiversion/websocket/ChatEndpoint.java)
 
 ---
 
@@ -65,7 +65,7 @@ jakarta-ee9-ee10-sample/
 - **REST (JAX-RS) 3.1** — Better CDI alignment, `SeBootstrap` API for embedded use, improved multipart support.
 - **CDI 4.0** — Introduced CDI Lite for build-time compatible extensions. Refined bean discovery and scope handling.
 
-**Used in:** [`Product.java`](src/main/java/org/example/persistence/Product.java), [`ProductRepository.java`](src/main/java/org/example/persistence/ProductRepository.java), [`ProductResource.java`](src/main/java/org/example/rest/ProductResource.java), [`RestApplication.java`](src/main/java/org/example/rest/RestApplication.java)
+**Used in:** [`Product.java`](src/main/java/io/openliberty/multiversion/persistence/Product.java), [`ProductRepository.java`](src/main/java/io/openliberty/multiversion/persistence/ProductRepository.java), [`ProductResource.java`](src/main/java/io/openliberty/multiversion/rest/ProductResource.java), [`RestApplication.java`](src/main/java/io/openliberty/multiversion/rest/RestApplication.java)
 
 ---
 
