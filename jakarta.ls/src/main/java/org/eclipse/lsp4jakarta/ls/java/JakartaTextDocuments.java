@@ -259,6 +259,12 @@ public class JakartaTextDocuments extends TextDocuments<JakartaTextDocument> {
                        e);
         }
 
+        if (document.getProjectURI() == null && entry != null) {
+            // link the document to its project so that the project level information
+            // (such as the Jakarta EE version) can be found from the document.
+            document.setProjectURI(entry.getUri());
+        }
+
         // TODO: re-enable caching of the ProjectLabelInfoEntry objects?
 
         // since we have effectively disabled cache lookups, and go to the client on every completion call

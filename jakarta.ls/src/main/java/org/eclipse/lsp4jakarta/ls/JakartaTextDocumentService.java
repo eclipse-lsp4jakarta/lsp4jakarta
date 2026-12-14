@@ -16,9 +16,9 @@ package org.eclipse.lsp4jakarta.ls;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
@@ -52,7 +52,6 @@ import org.eclipse.lsp4jakarta.commons.JakartaJavaProjectLabelsParams;
 import org.eclipse.lsp4jakarta.commons.JakartaVersionNotificationParams;
 import org.eclipse.lsp4jakarta.commons.JavaCursorContextResult;
 import org.eclipse.lsp4jakarta.ls.commons.BadLocationException;
-import org.eclipse.lsp4jakarta.ls.commons.TextDocument;
 import org.eclipse.lsp4jakarta.ls.commons.ValidatorDelayer;
 import org.eclipse.lsp4jakarta.ls.commons.client.ExtendedClientCapabilities;
 import org.eclipse.lsp4jakarta.ls.java.JakartaTextDocuments;
@@ -104,7 +103,7 @@ public class JakartaTextDocumentService implements TextDocumentService {
     }
 
     private void revalidateProject(String projectUri) {
-        triggerValidationForAll(Set.of(projectUri));
+        triggerValidationForAll(projectUri);
     }
 
     /**
@@ -299,16 +298,20 @@ public class JakartaTextDocumentService implements TextDocumentService {
     }
 
     /**
-     * Validate all opened Java files which belong to a Jakarta project.
+     * Validate all opened Java files which belong to a Jakarta project. The files
+     * are grouped by the project URI stored in each document, so that each project
+     * is validated with its own Jakarta EE version.
      *
-     * @param projectURIs list of project URIs filter and null otherwise.
+     * @param projectUri the project URI to validate, or null to validate the files of all projects.
      */
-    private void triggerValidationForAll(Set<String> projectURIs) {
-        String projectUri = (projectURIs != null && !projectURIs.isEmpty()) ? projectURIs.iterator().next() : null;
-
-        List<String> uris = documents.all().stream().map(TextDocument::getUri).collect(Collectors.toList());
-
-        triggerValidationFor(uris, projectUri);
+    private void triggerValidationForAll(String projectUri) {
+        Map<String, List<String>> urisByProject = new HashMap<>();
+        for (JakartaTextDocument document : documents.all()) {
+            if (projectUri == null || projectUri.equals(document.getProjectURI())) {
+                urisByProject.computeIfAbsent(document.getProjectURI(), k -> new ArrayList<>()).add(document.getUri());
+            }
+        }
+        urisByProject.forEach((uriOfProject, uris) -> triggerValidationFor(uris, uriOfProject));
     }
 
     /**
