@@ -16,6 +16,8 @@ package org.eclipse.lsp4jakarta.version;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import org.eclipse.core.resources.IProject;
 import org.eclipse.jdt.core.IClasspathEntry;
@@ -46,6 +48,8 @@ public class JakartaVersionFinder {
         /** Try class signature first, fallback to manifest, then filename */
         CLASS_SIGNATURE_THEN_MANIFEST_THEN_FILENAME
     }
+
+    private static final Logger LOGGER = Logger.getLogger(JakartaVersionFinder.class.getName());
 
     private static final JarFilenameVersionDetector filenameDetector = new JarFilenameVersionDetector();
     private static final JarManifestVersionDetector manifestDetector = new JarManifestVersionDetector();
@@ -162,11 +166,12 @@ public class JakartaVersionFinder {
             return Collections.emptyList();
         }
 
-        IClasspathEntry[] entries = null;
+        IClasspathEntry[] entries;
         try {
             entries = javaProject.getResolvedClasspath(true);
         } catch (JavaModelException e) {
-            e.printStackTrace();
+            LOGGER.log(Level.WARNING, "Could not read the classpath of project " + project.getName() + " to detect the Jakarta EE version", e);
+            return Collections.emptyList();
         }
         return analyzeClasspath(entries, javaProject);
     }
