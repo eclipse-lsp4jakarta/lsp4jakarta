@@ -33,6 +33,8 @@
         <jakarta.el.version>5.0.1</jakarta.el.version>                   <!-- EE 10: EL 5.0            — EE 9=4.0.0,   EE 11=6.0.0 -->
         <jakarta.interceptor.version>2.1.0</jakarta.interceptor.version> <!-- EE 10: Interceptor 2.1   — EE 9=2.0.0,   EE 11=2.2.0 -->
         <jakarta.lang.model.version>4.0.1</jakarta.lang.model.version>   <!-- EE 10: Lang Model 4.0    — EE 9=n/a,     EE 11=4.1.0 -->
+        <jakarta.json.version>2.1.0</jakarta.json.version>               <!-- EE 10: JSON-P 2.1        — EE 9=2.0.0,   EE 11=2.1.3 -->
+        <jakarta.json.bind.version>3.0.0</jakarta.json.bind.version>     <!-- EE 10: JSON-B 3.0        — EE 9=2.0.0,   EE 11=3.0.1 -->
     </properties>
 
     <dependencies>
@@ -147,6 +149,22 @@
             <groupId>jakarta.enterprise</groupId>
             <artifactId>jakarta.enterprise.lang-model</artifactId>
             <version>${jakarta.lang.model.version}</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- Jakarta JSON Processing 2.1 (EE 10) -->
+        <dependency>
+            <groupId>jakarta.json</groupId>
+            <artifactId>jakarta.json-api</artifactId>
+            <version>${jakarta.json.version}</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- Jakarta JSON Binding 3.0 (EE 10) -->
+        <dependency>
+            <groupId>jakarta.json.bind</groupId>
+            <artifactId>jakarta.json.bind-api</artifactId>
+            <version>${jakarta.json.bind.version}</version>
             <scope>provided</scope>
         </dependency>
 
