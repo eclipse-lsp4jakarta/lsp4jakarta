@@ -43,10 +43,10 @@ import org.eclipse.lsp4jakarta.commons.JakartaVersionNotificationParams;
  * A project's version is resolved in this order: memory cache, version file,
  * detection. When the version is resolved by {@link #resolve(String, String)}
  * the user is never prompted: the single detected version, or the default
- * version when several are detected, is applied and the client is notified of
- * the latter. Only {@link #reset(String)} prompts the user, when several
- * versions are detected and the client can select a version. If the user
- * cancels that selection, the default version is applied.
+ * version when several are detected, is applied and, if the client supports
+ * version selection, the client is notified of the latter. Only
+ * {@link #reset(String)} prompts the user, when several versions are
+ * detected. If the user cancels that selection, the default version is applied.
  * </p>
  */
 public class JakartaProjectVersionManager {
@@ -153,24 +153,25 @@ public class JakartaProjectVersionManager {
     public void resolve(String projectUri, String fileUri) {
         versionDetector.apply(projectUri, fileUri).thenAcceptAsync(detectedVersions -> {
             synchronized (lockFor(projectUri)) {
-                if (!activeVersionRequests.containsKey(projectUri)) {
-                    List<String> versions = labelsOf(detectedVersions);
-                    if (versions.size() == 1) {
-                        store(projectUri, new VersionData(versions.get(0), SelectionMode.SINGLE_VERSION, versions));
-                    } else {
-                        applyDefaultVersion(projectUri, detectedVersions, versions);
-                        if (versions.size() > 1) {
-                            // Client capability check
-                            if (versionSelectorSupported.getAsBoolean()) {
-                                notifyClient(projectUri, versions, MULTIPLE_VERSIONS_MESSAGE);
-                            } else {
-                                LOGGER.info("Client does not support version selection. Using the " + DEFAULT_VERSION_STRATEGY + " detected Jakarta EE version for project: "
-                                            + projectUri);
-                            }
+                if (activeVersionRequests.containsKey(projectUri)) {
+                    return;
+                }
+                List<String> versions = labelsOf(detectedVersions);
+                if (versions.size() == 1) {
+                    store(projectUri, new VersionData(versions.get(0), SelectionMode.SINGLE_VERSION, versions));
+                } else {
+                    applyDefaultVersion(projectUri, detectedVersions, versions);
+                    if (versions.size() > 1) {
+                        // Client capability check
+                        if (versionSelectorSupported.getAsBoolean()) {
+                            notifyClient(projectUri, versions, MULTIPLE_VERSIONS_MESSAGE);
+                        } else {
+                            LOGGER.info("Client does not support version selection. Using the " + DEFAULT_VERSION_STRATEGY + " detected Jakarta EE version for project: "
+                                        + projectUri);
                         }
                     }
-                    onVersionResolved.accept(projectUri);
                 }
+                onVersionResolved.accept(projectUri);
             }
         });
     }
@@ -335,13 +336,12 @@ public class JakartaProjectVersionManager {
 
                 if (selectedVersion != null) {
                     store(projectUri, new VersionData(selectedVersion, SelectionMode.USER_SELECTED, versions));
-                    onVersionResolved.accept(projectUri);
                 } else {
                     LOGGER.info("Jakarta EE version selection cancelled (" + context + "). Using the " + DEFAULT_VERSION_STRATEGY + " detected Jakarta EE version for project: "
                                 + projectUri);
-                    store(projectUri, new VersionData(selectDefaultVersion(detectedVersions, DEFAULT_VERSION_STRATEGY), SelectionMode.DEFAULT, versions));
-                    onVersionResolved.accept(projectUri);
+                    applyDefaultVersion(projectUri, detectedVersions, versions);
                 }
+                onVersionResolved.accept(projectUri);
             }
         }).exceptionally(ex -> {
             synchronized (projectLock) {
