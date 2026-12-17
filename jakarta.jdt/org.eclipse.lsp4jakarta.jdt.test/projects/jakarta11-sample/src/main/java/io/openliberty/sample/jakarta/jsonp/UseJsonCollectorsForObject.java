@@ -34,7 +34,7 @@ public class UseJsonCollectorsForObject {
 
     // Valid: JsonCollectors
     public JsonObject withCollectors() {
-        return members.entrySet().stream().collect(JsonCollectors.toJsonObject(Map.Entry::getKey, Map.Entry::getValue));
+        return members.entrySet().stream().collect(JsonCollectors.toJsonObject());
     }
 
     // Valid: add is not called inside a loop

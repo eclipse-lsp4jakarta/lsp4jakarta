@@ -193,6 +193,16 @@ public class JsonpDiagnosticParticipant implements IJavaDiagnosticsParticipant {
         return null;
     }
 
+    /**
+     * Checks whether a node is contained in the subtree of the given ancestor node,
+     * by walking up the parent chain of the node. A node is considered a descendant
+     * of itself.
+     *
+     * @param node the node to check
+     * @param ancestor the node that is expected to contain the given node
+     * @return true if the ancestor is the node itself or one of its parents, false otherwise
+     */
+
     private boolean isDescendant(ASTNode node, ASTNode ancestor) {
         for (ASTNode current = node; current != null; current = current.getParent()) {
             if (current == ancestor) {
