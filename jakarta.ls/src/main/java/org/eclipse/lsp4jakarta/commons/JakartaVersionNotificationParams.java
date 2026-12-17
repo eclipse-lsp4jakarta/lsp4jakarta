@@ -22,18 +22,18 @@ public class JakartaVersionNotificationParams {
 
     private String projectUri;
 
-    private String version;
+    private String selectedVersion;
 
-    private List<String> versions;
+    private List<String> availableVersions;
 
     private String message;
 
     public JakartaVersionNotificationParams() {}
 
-    public JakartaVersionNotificationParams(String projectUri, String version, List<String> versions, String message) {
+    public JakartaVersionNotificationParams(String projectUri, String selectedVersion, List<String> availableVersions, String message) {
         this.projectUri = projectUri;
-        this.version = version;
-        this.versions = versions;
+        this.selectedVersion = selectedVersion;
+        this.availableVersions = availableVersions;
         this.message = message;
     }
 
@@ -60,17 +60,17 @@ public class JakartaVersionNotificationParams {
      *
      * @return the applied version label
      */
-    public String getVersion() {
-        return version;
+    public String getSelectedVersion() {
+        return selectedVersion;
     }
 
     /**
      * Set the Jakarta EE version label that was applied.
      *
-     * @param version the applied version label
+     * @param selectedVersion the applied version label
      */
-    public void setVersion(String version) {
-        this.version = version;
+    public void setSelectedVersion(String selectedVersion) {
+        this.selectedVersion = selectedVersion;
     }
 
     /**
@@ -78,17 +78,17 @@ public class JakartaVersionNotificationParams {
      *
      * @return the detected version labels
      */
-    public List<String> getVersions() {
-        return versions;
+    public List<String> getAvailableVersions() {
+        return availableVersions;
     }
 
     /**
      * Set the labels of the Jakarta EE versions detected in the project.
      *
-     * @param versions the detected version labels
+     * @param availableVersions the detected version labels
      */
-    public void setVersions(List<String> versions) {
-        this.versions = versions;
+    public void setAvailableVersions(List<String> availableVersions) {
+        this.availableVersions = availableVersions;
     }
 
     /**

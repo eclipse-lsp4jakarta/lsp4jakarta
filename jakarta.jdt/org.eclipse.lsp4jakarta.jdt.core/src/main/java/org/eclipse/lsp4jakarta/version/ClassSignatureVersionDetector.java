@@ -363,5 +363,3 @@ public class ClassSignatureVersionDetector {
         }
     }
 }
-
-// Made with Bob

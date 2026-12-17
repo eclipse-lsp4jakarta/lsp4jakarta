@@ -90,8 +90,8 @@ public class JakartaProjectVersionManagerTest {
         assertEquals(1, notifications.size());
         JakartaVersionNotificationParams notification = notifications.get(0);
         assertEquals(project, notification.getProjectUri());
-        assertEquals(JakartaVersion.EE_11.getLabel(), notification.getVersion());
-        assertEquals(Arrays.asList("Jakarta EE 10", "Jakarta EE 9", "Jakarta EE 11"), notification.getVersions());
+        assertEquals(JakartaVersion.EE_11.getLabel(), notification.getSelectedVersion());
+        assertEquals(Arrays.asList("Jakarta EE 10", "Jakarta EE 9", "Jakarta EE 11"), notification.getAvailableVersions());
         assertEquals("Multiple Jakarta EE versions were detected. The default version has been applied. Use the reset Jakarta version action to select a different version.",
                      notification.getMessage());
         m.shutdown();
@@ -161,8 +161,8 @@ public class JakartaProjectVersionManagerTest {
         assertEquals(SelectionMode.SINGLE_VERSION, data.getSelectionMode());
         assertEquals(0, prompts.get());
         assertEquals(1, notifications.size());
-        assertEquals(JakartaVersion.EE_10.getLabel(), notifications.get(0).getVersion());
-        assertEquals(Collections.singletonList("Jakarta EE 10"), notifications.get(0).getVersions());
+        assertEquals(JakartaVersion.EE_10.getLabel(), notifications.get(0).getSelectedVersion());
+        assertEquals(Collections.singletonList("Jakarta EE 10"), notifications.get(0).getAvailableVersions());
         m.shutdown();
     }
 

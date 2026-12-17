@@ -265,5 +265,3 @@ public class JarManifestVersionDetector {
         return JakartaVersion.UNKNOWN;
     }
 }
-
-// Made with Bob

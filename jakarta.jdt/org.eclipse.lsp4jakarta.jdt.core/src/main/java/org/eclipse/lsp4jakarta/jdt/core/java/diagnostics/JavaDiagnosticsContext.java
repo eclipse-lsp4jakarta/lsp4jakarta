@@ -95,8 +95,9 @@ public class JavaDiagnosticsContext extends AbstractJavaContext {
 
     /**
      * Removes the diagnostics that do not apply to the Jakarta EE version selected
-     * for the project. Diagnostics are kept when no version is selected or when
-     * their code is not registered in {@link JakartaDiagnostic}.
+     * for the project. A version is always resolved, so
+     * skipping the filter when the version is unknown is only a safeguard.
+     * Diagnostics whose code is not registered in {@link JakartaDiagnostic} are kept.
      *
      * @param diagnostics the diagnostics created by the participants
      * @return the diagnostics applicable to the selected version

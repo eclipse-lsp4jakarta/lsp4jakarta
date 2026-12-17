@@ -224,5 +224,3 @@ public class JarFilenameVersionDetector {
         return JakartaVersion.UNKNOWN;
     }
 }
-
-// Made with Bob
