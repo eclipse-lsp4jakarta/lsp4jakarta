@@ -104,7 +104,7 @@ public class JakartaVersionFinder {
                 if (javaProject != null) {
                     detectedVersions = classSignatureDetector.detectVersion(javaProject);
                 } else {
-                    System.out.println("CLASS_SIGNATURE strategy requires IJavaProject, falling back to MANIFEST");
+                    LOGGER.log(Level.FINE, "CLASS_SIGNATURE strategy requires IJavaProject, falling back to MANIFEST");
                     detectedVersions = manifestDetector.detectVersion(entries);
                 }
                 break;
@@ -112,7 +112,7 @@ public class JakartaVersionFinder {
             case MANIFEST_THEN_FILENAME:
                 detectedVersions = manifestDetector.detectVersion(entries);
                 if (isUnknownVersion(detectedVersions)) {
-                    System.out.println("Manifest detection inconclusive, trying filename detection...");
+                    LOGGER.log(Level.FINE, "Manifest detection inconclusive, trying filename detection...");
                     detectedVersions = filenameDetector.detectVersion(entries);
                 }
                 break;
@@ -120,7 +120,7 @@ public class JakartaVersionFinder {
             case FILENAME_THEN_MANIFEST:
                 detectedVersions = filenameDetector.detectVersion(entries);
                 if (isUnknownVersion(detectedVersions)) {
-                    System.out.println("Filename detection inconclusive, trying manifest detection...");
+                    LOGGER.log(Level.FINE, "Filename detection inconclusive, trying manifest detection...");
                     detectedVersions = manifestDetector.detectVersion(entries);
                 }
                 break;
@@ -130,11 +130,11 @@ public class JakartaVersionFinder {
                     detectedVersions = classSignatureDetector.detectVersion(javaProject);
                 }
                 if (isUnknownVersion(detectedVersions)) {
-                    System.out.println("Class signature detection inconclusive, trying manifest detection...");
+                    LOGGER.log(Level.FINE, "Class signature detection inconclusive, trying manifest detection...");
                     detectedVersions = manifestDetector.detectVersion(entries);
                 }
                 if (isUnknownVersion(detectedVersions)) {
-                    System.out.println("Manifest detection inconclusive, trying filename detection...");
+                    LOGGER.log(Level.FINE, "Manifest detection inconclusive, trying filename detection...");
                     detectedVersions = filenameDetector.detectVersion(entries);
                 }
                 break;
@@ -146,7 +146,7 @@ public class JakartaVersionFinder {
 
         // Fallback to JEE9 if version is still unknown
         if (isUnknownVersion(detectedVersions)) {
-            System.out.println("UNKNOWN version: fall back to JEE9");
+            LOGGER.log(Level.FINE, "UNKNOWN version: fall back to JEE9");
             detectedVersions.add(JakartaVersion.EE_9);
         }
 

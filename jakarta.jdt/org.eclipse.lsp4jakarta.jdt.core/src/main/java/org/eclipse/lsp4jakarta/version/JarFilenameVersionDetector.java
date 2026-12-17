@@ -46,8 +46,6 @@ public class JarFilenameVersionDetector {
         for (IClasspathEntry entry : entries) {
             IPath path = entry.getPath();
             String line = path.toOSString();
-            System.out.println("Classpath entry: " + line);
-
             if (line.isEmpty() || !line.endsWith(".jar")) {
                 continue;
             }
@@ -74,13 +72,6 @@ public class JarFilenameVersionDetector {
 
             }
         }
-
-        System.out.println("------------------------------------------------------------------");
-        System.out.println("Filename Detected Version: ");
-        availableVersions.forEach((key, version) -> {
-            System.out.println(key + ":" + version);
-        });
-        System.out.println("------------------------------------------------------------------");
 
         return new ArrayList<>(availableVersions.values());
     }

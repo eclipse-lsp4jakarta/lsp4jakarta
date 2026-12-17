@@ -52,8 +52,6 @@ public class ClassSignatureVersionDetector {
 
         Set<String> detectedFeatures = new HashSet<>();
 
-        System.out.println("Class Signature Analysis (All Modules)-----------");
-
         // Check all modules for each version
         checkServletVersion(javaProject, versionScores, detectedFeatures, availableVersions);
         checkPersistenceVersion(javaProject, versionScores, detectedFeatures, availableVersions);
@@ -81,16 +79,6 @@ public class ClassSignatureVersionDetector {
                 detectedVersion = entry.getKey();
             }
         }
-
-        System.out.println("Detected Features:");
-        detectedFeatures.forEach(feature -> System.out.println("  - " + feature));
-
-        System.out.println("------------------------------------------------------------------");
-        System.out.println("Class Signature Detected Version: ");
-        availableVersions.forEach((key, version) -> {
-            System.out.println(key + ":" + version);
-        });
-        System.out.println("------------------------------------------------------------------");
 
         return new ArrayList<>(availableVersions.values());
     }

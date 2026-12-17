@@ -24,6 +24,8 @@ import java.util.Set;
 import java.util.jar.Attributes;
 import java.util.jar.JarFile;
 import java.util.jar.Manifest;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import org.eclipse.core.runtime.IPath;
 import org.eclipse.jdt.core.IClasspathEntry;
@@ -35,6 +37,8 @@ import org.eclipse.jdt.core.IClasspathEntry;
  * Implementation-Version, and Bundle-Version.
  */
 public class JarManifestVersionDetector {
+
+    private static final Logger LOGGER = Logger.getLogger(JarManifestVersionDetector.class.getName());
 
     /**
      * Analyzes classpath entries to detect Jakarta version from JAR manifests.
@@ -61,16 +65,9 @@ public class JarManifestVersionDetector {
                 }
 
             } catch (Exception e) {
-                System.err.println("Error reading manifest from: " + jarPath + " - " + e.getMessage());
+                LOGGER.log(Level.WARNING, "Error reading manifest from: " + jarPath, e);
             }
         }
-
-        System.out.println("------------------------------------------------------------------");
-        System.out.println("Manifest Versions: ");
-        manifestVersions.forEach((key, version) -> {
-            System.out.println(key + ":" + version);
-        });
-        System.out.println("------------------------------------------------------------------");
 
         return new ArrayList<>(manifestVersions.values());
     }
@@ -174,7 +171,6 @@ public class JarManifestVersionDetector {
 
         // Parse version to double for module-specific mapping
         double ver = parseVersionDouble(version);
-        System.out.println(artifactIdentifier + ":" + ver);
         // Map module-specific versions using ONLY -api suffix pattern
         if (artifactIdentifier.equals("jakarta.servlet-api")) {
             return mapToJakartaVersion(ver, 6.1, 6.0, 5.0);
