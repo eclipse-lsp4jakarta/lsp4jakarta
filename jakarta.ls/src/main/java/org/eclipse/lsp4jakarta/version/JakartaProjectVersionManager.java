@@ -143,16 +143,9 @@ public class JakartaProjectVersionManager {
     }
 
     /**
-     * Detects the Jakarta versions of a project and sets its version without asking
-     * the user. Call it when {@link #isVersionAvailable(String) isVersionAvailable(projectUri)} is false.
-     * It returns immediately; the {@code onVersionResolved} callback is invoked once the
-     * version is known.
-     * <p>
-     * A single detected version is applied. When several versions are detected, the default
-     * version is applied and the client is notified of it and of the detected versions.
-     * If a selection prompt (opened by a reset) is pending, nothing is applied: the answer
-     * to that prompt revalidates the project.
-     * </p>
+     * Detects the Jakarta versions of a project and applies one without asking the user:
+     * the single detected version, or the default one when several are detected (the client
+     * is notified if it supports version selection).
      *
      * @param projectUri the project URI
      * @param fileUri the URI of a Java file of the project
@@ -167,7 +160,13 @@ public class JakartaProjectVersionManager {
                     } else {
                         applyDefaultVersion(projectUri, detectedVersions, versions);
                         if (versions.size() > 1) {
-                            notifyClient(projectUri, versions, MULTIPLE_VERSIONS_MESSAGE);
+                            // Client capability check
+                            if (versionSelectorSupported.getAsBoolean()) {
+                                notifyClient(projectUri, versions, MULTIPLE_VERSIONS_MESSAGE);
+                            } else {
+                                LOGGER.info("Client does not support version selection. Using the " + DEFAULT_VERSION_STRATEGY + " detected Jakarta EE version for project: "
+                                            + projectUri);
+                            }
                         }
                     }
                     onVersionResolved.accept(projectUri);
@@ -179,10 +178,9 @@ public class JakartaProjectVersionManager {
     /**
      * Resets the version of a project: forgets the current version, then detects
      * the Jakarta versions again. A single detected version is applied and the client
-     * is notified. When several versions are detected, the user is asked to select one
-     * (if the client supports it, otherwise the default version is applied). It returns
-     * immediately; the {@code onVersionResolved} callback is invoked once the new
-     * version is known.
+     * is notified. When several versions are detected, the user is asked to select one.
+     * It returns immediately; the {@code onVersionResolved} callback is invoked once the
+     * new version is known.
      * <p>
      * The cache and the version file are cleared first, so the classpath analysis
      * always runs to get up-to-date versions.
@@ -258,8 +256,7 @@ public class JakartaProjectVersionManager {
 
     /**
      * Picks a version from the detected ones after a reset: the only one if there is a single
-     * version (the client is notified), the default if the client cannot select a version
-     * (the client is notified), otherwise it asks the user.
+     * version (the client is notified), otherwise it asks the user.
      * Must be called while holding the project lock.
      *
      * @param projectUri the project URI
@@ -271,10 +268,6 @@ public class JakartaProjectVersionManager {
         if (versions.size() == 1) {
             store(projectUri, new VersionData(versions.get(0), SelectionMode.SINGLE_VERSION, versions));
             notifyClient(projectUri, versions, SINGLE_VERSION_MESSAGE);
-        } else if (!versionSelectorSupported.getAsBoolean()) {
-            LOGGER.info("Client does not support version selection. Using the " + DEFAULT_VERSION_STRATEGY + " detected Jakarta EE version for project: " + projectUri);
-            applyDefaultVersion(projectUri, detectedVersions, versions);
-            notifyClient(projectUri, versions, MULTIPLE_VERSIONS_MESSAGE);
         } else {
             promptForVersionSelection(projectUri, "reset", detectedVersions, versions);
             return;

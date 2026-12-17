@@ -167,11 +167,11 @@ public class JakartaProjectVersionManagerTest {
     }
 
     @Test
-    public void resetWithClientWithoutSelectorAppliesDefaultVersion() throws Exception {
+    public void resolveWithClientWithoutSelectorAppliesDefaultVersionWithoutNotification() throws Exception {
         String project = project();
         JakartaProjectVersionManager m = manager(new CompletableFuture<>(), false);
 
-        m.reset(project);
+        m.resolve(project, FILE_URI);
         assertTrue(resolvedLatch.await(5, TimeUnit.SECONDS));
 
         VersionData data = m.getVersionData(project);
@@ -179,6 +179,7 @@ public class JakartaProjectVersionManagerTest {
         assertEquals(JakartaVersion.EE_11.getLabel(), data.getVersion());
         assertEquals(SelectionMode.DEFAULT, data.getSelectionMode());
         assertEquals(0, prompts.get());
+        assertTrue(notifications.isEmpty());
         m.shutdown();
     }
 
