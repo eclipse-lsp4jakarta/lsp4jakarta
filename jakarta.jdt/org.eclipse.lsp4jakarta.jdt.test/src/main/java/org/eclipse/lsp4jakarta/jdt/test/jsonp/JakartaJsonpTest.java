@@ -102,4 +102,42 @@ public class JakartaJsonpTest extends BaseJakartaTest {
         assertJavaDiagnostics(diagnosticsParams, IJDT_UTILS, invalidJsonArrayBuilderStringNull, invalidJsonArrayBuilderNull, invalidArrayBuilderTwoParamString);
     }
 
+    @Test
+    public void useJsonCollectorsForArray() throws Exception {
+        IJavaProject javaProject = loadJavaProject("jakarta11-sample", "");
+        IFile javaFile = javaProject.getProject().getFile(
+                                                          new Path("src/main/java/io/openliberty/sample/jakarta/jsonp/UseJsonCollectorsForArray.java"));
+        String uri = javaFile.getLocation().toFile().toURI().toString();
+
+        JakartaJavaDiagnosticsParams diagnosticsParams = new JakartaJavaDiagnosticsParams();
+        diagnosticsParams.setUris(Arrays.asList(uri));
+
+        String msg = "Use JsonCollectors toJsonArray method instead of manually looping and adding values to a JsonArrayBuilder.";
+
+        Diagnostic enhancedForLoopAdd = d(23, 12, 26, msg, DiagnosticSeverity.Warning, "jakarta-jsonp", "JsonPUseCollectorsForArray");
+        Diagnostic classicForLoopAdd = d(32, 12, 38, msg, DiagnosticSeverity.Warning, "jakarta-jsonp", "JsonPUseCollectorsForArray");
+        Diagnostic whileLoopAdd = d(42, 12, 38, msg, DiagnosticSeverity.Warning, "jakarta-jsonp", "JsonPUseCollectorsForArray");
+        Diagnostic forEachLambdaAdd = d(51, 28, 42, msg, DiagnosticSeverity.Warning, "jakarta-jsonp", "JsonPUseCollectorsForArray");
+
+        assertJavaDiagnostics(diagnosticsParams, IJDT_UTILS, enhancedForLoopAdd, classicForLoopAdd, whileLoopAdd, forEachLambdaAdd);
+    }
+
+    @Test
+    public void useJsonCollectorsForObject() throws Exception {
+        IJavaProject javaProject = loadJavaProject("jakarta11-sample", "");
+        IFile javaFile = javaProject.getProject().getFile(
+                                                          new Path("src/main/java/io/openliberty/sample/jakarta/jsonp/UseJsonCollectorsForObject.java"));
+        String uri = javaFile.getLocation().toFile().toURI().toString();
+
+        JakartaJavaDiagnosticsParams diagnosticsParams = new JakartaJavaDiagnosticsParams();
+        diagnosticsParams.setUris(Arrays.asList(uri));
+
+        String msg = "Use JsonCollectors toJsonObject method instead of manually looping and adding members to a JsonObjectBuilder.";
+
+        Diagnostic enhancedForLoopAdd = d(22, 12, 49, msg, DiagnosticSeverity.Warning, "jakarta-jsonp", "JsonPUseCollectorsForObject");
+        Diagnostic forEachLambdaAdd = d(30, 34, 51, msg, DiagnosticSeverity.Warning, "jakarta-jsonp", "JsonPUseCollectorsForObject");
+
+        assertJavaDiagnostics(diagnosticsParams, IJDT_UTILS, enhancedForLoopAdd, forEachLambdaAdd);
+    }
+
 }
