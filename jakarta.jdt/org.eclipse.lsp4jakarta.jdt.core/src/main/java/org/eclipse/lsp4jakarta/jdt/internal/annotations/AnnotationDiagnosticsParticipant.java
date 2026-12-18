@@ -637,16 +637,20 @@ public class AnnotationDiagnosticsParticipant implements IJavaDiagnosticsPartici
                                                  IAnnotation[] annotations,
                                                  JavaDiagnosticsContext context,
                                                  List<Diagnostic> diagnostics) throws JavaModelException {
-        IAnnotation nonnull = DiagnosticUtils.getMatchedAnnotation(unit, annotations, Constants.NONNULL_FQ_NAME);
-        IAnnotation nullable = DiagnosticUtils.getMatchedAnnotation(unit, annotations, Constants.NULLABLE_FQ_NAME);
-        if (nonnull != null && nullable != null) {
-            Range range = PositionUtils.toNameRange(nullable, context.getUtils());
-            String message = Messages.getMessage("NonnullNullableConflict", element.getElementName());
-            diagnostics.add(context.createDiagnostic(context.getUri(), message, range,
-                                                     Constants.DIAGNOSTIC_SOURCE,
-                                                     ErrorCode.NonnullNullableConflict,
-                                                     DiagnosticSeverity.Error));
+        // A conflict needs at least two annotations on the element.
+        if (annotations.length < 2) {
+            return;
         }
+        IAnnotation nullable = DiagnosticUtils.getMatchedAnnotation(unit, annotations, Constants.NULLABLE_FQ_NAME);
+        if (nullable == null || !DiagnosticUtils.isMatchedAnnotation(unit, annotations, Constants.NONNULL_FQ_NAME)) {
+            return;
+        }
+        Range range = PositionUtils.toNameRange(nullable, context.getUtils());
+        String message = Messages.getMessage("NonnullNullableConflict", element.getElementName());
+        diagnostics.add(context.createDiagnostic(context.getUri(), message, range,
+                                                 Constants.DIAGNOSTIC_SOURCE,
+                                                 ErrorCode.NonnullNullableConflict,
+                                                 DiagnosticSeverity.Error));
     }
 
     /**

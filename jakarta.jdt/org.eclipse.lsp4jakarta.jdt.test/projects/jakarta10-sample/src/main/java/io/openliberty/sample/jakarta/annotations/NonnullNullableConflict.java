@@ -34,4 +34,10 @@ public class NonnullNullableConflict {
     // Conflicting: p1 has both annotations; p2 and p3 are valid
     public void conflictingParam(@Nonnull @Nullable String p1, @Nonnull String p2, @Nullable String p3) {
     }
+
+    // Valid: only @Nullable
+    @Nullable
+    public String nullableMethod() {
+        return null;
+    }
 }
