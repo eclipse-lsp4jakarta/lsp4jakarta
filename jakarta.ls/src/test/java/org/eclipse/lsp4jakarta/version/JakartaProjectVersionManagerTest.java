@@ -55,11 +55,11 @@ public class JakartaProjectVersionManagerTest {
     private final List<JakartaVersionNotificationParams> notifications = new CopyOnWriteArrayList<>();
     private final AtomicInteger prompts = new AtomicInteger();
 
-    private JakartaProjectVersionManager manager(CompletableFuture<String> answer, boolean selectorSupported) {
-        return manager(answer, selectorSupported, DETECTED);
+    private JakartaProjectVersionManager getManager(CompletableFuture<String> answer, boolean selectorSupported) {
+        return getManager(answer, selectorSupported, DETECTED);
     }
 
-    private JakartaProjectVersionManager manager(CompletableFuture<String> answer, boolean selectorSupported, List<JakartaVersion> detected) {
+    private JakartaProjectVersionManager getManager(CompletableFuture<String> answer, boolean selectorSupported, List<JakartaVersion> detected) {
         resolvedLatch = new CountDownLatch(1);
         manager = new JakartaProjectVersionManager(params -> {
             prompts.incrementAndGet();
@@ -74,7 +74,7 @@ public class JakartaProjectVersionManagerTest {
     @Test
     public void resolveWithMultipleVersionsAppliesDefaultAndNotifiesWithoutPrompt() throws Exception {
         String project = project();
-        JakartaProjectVersionManager m = manager(CompletableFuture.completedFuture(JakartaVersion.EE_10.getLabel()), true);
+        JakartaProjectVersionManager m = getManager(CompletableFuture.completedFuture(JakartaVersion.EE_10.getLabel()), true);
 
         assertFalse(m.isVersionAvailable(project));
         m.resolve(project, FILE_URI);
@@ -100,7 +100,7 @@ public class JakartaProjectVersionManagerTest {
     @Test
     public void resolveWithSingleVersionAppliesItWithoutNotification() throws Exception {
         String project = project();
-        JakartaProjectVersionManager m = manager(new CompletableFuture<>(), true, Collections.singletonList(JakartaVersion.EE_10));
+        JakartaProjectVersionManager m = getManager(new CompletableFuture<>(), true, Collections.singletonList(JakartaVersion.EE_10));
 
         m.resolve(project, FILE_URI);
         assertTrue(resolvedLatch.await(5, TimeUnit.SECONDS));
@@ -117,7 +117,7 @@ public class JakartaProjectVersionManagerTest {
     @Test
     public void resetWithMultipleVersionsPromptsAndAppliesUserSelection() throws Exception {
         String project = project();
-        JakartaProjectVersionManager m = manager(CompletableFuture.completedFuture(JakartaVersion.EE_10.getLabel()), true);
+        JakartaProjectVersionManager m = getManager(CompletableFuture.completedFuture(JakartaVersion.EE_10.getLabel()), true);
 
         m.reset(project);
         assertTrue(resolvedLatch.await(5, TimeUnit.SECONDS));
@@ -134,7 +134,7 @@ public class JakartaProjectVersionManagerTest {
     @Test
     public void resetWithCancelledSelectionAppliesDefaultVersion() throws Exception {
         String project = project();
-        JakartaProjectVersionManager m = manager(CompletableFuture.completedFuture(null), true);
+        JakartaProjectVersionManager m = getManager(CompletableFuture.completedFuture(null), true);
 
         m.reset(project);
         assertTrue(resolvedLatch.await(5, TimeUnit.SECONDS));
@@ -150,7 +150,7 @@ public class JakartaProjectVersionManagerTest {
     @Test
     public void resetWithSingleVersionAppliesItAndNotifiesWithoutPrompt() throws Exception {
         String project = project();
-        JakartaProjectVersionManager m = manager(new CompletableFuture<>(), true, Collections.singletonList(JakartaVersion.EE_10));
+        JakartaProjectVersionManager m = getManager(new CompletableFuture<>(), true, Collections.singletonList(JakartaVersion.EE_10));
 
         m.reset(project);
         assertTrue(resolvedLatch.await(5, TimeUnit.SECONDS));
@@ -169,7 +169,7 @@ public class JakartaProjectVersionManagerTest {
     @Test
     public void resolveWithClientWithoutSelectorAppliesDefaultVersionWithoutNotification() throws Exception {
         String project = project();
-        JakartaProjectVersionManager m = manager(new CompletableFuture<>(), false);
+        JakartaProjectVersionManager m = getManager(new CompletableFuture<>(), false);
 
         m.resolve(project, FILE_URI);
         assertTrue(resolvedLatch.await(5, TimeUnit.SECONDS));
