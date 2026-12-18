@@ -36,6 +36,11 @@
       <provider class="org.eclipse.lsp4jakarta.jdt.internal.core.providers.JakartaProjectLabelProvider" />
    </extension>
    
+   <!-- Common -->
+   <extension point="org.eclipse.lsp4jakarta.jdt.core.javaFeatureParticipants">
+      <diagnostics class="org.eclipse.lsp4jakarta.jdt.internal.common.CommonDiagnosticsParticipant" />
+   </extension>
+   
    <!-- JAXRS -->
    <extension point="org.eclipse.lsp4jakarta.jdt.core.javaFeatureParticipants">
       <diagnostics class="org.eclipse.lsp4jakarta.jdt.internal.jaxrs.ResourceMethodDiagnosticsParticipant" />
