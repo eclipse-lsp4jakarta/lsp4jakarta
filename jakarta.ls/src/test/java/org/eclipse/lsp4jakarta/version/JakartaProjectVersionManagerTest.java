@@ -43,8 +43,6 @@ public class JakartaProjectVersionManagerTest {
     @Rule
     public TemporaryFolder tmp = new TemporaryFolder();
 
-    private JakartaProjectVersionManager manager;
-
     private String project() throws IOException {
         Path project = tmp.newFolder("project").toPath();
         return project.toString();
@@ -61,26 +59,25 @@ public class JakartaProjectVersionManagerTest {
 
     private JakartaProjectVersionManager getManager(CompletableFuture<String> answer, boolean selectorSupported, List<JakartaVersion> detected) {
         resolvedLatch = new CountDownLatch(1);
-        manager = new JakartaProjectVersionManager(params -> {
+        return new JakartaProjectVersionManager(params -> {
             prompts.incrementAndGet();
             return answer;
         }, () -> selectorSupported, notifications::add, uri -> {
             resolved.add(uri);
             resolvedLatch.countDown();
         }, (projectUri, fileUri) -> CompletableFuture.completedFuture(detected));
-        return manager;
     }
 
     @Test
     public void resolveWithMultipleVersionsAppliesDefaultAndNotifiesWithoutPrompt() throws Exception {
         String project = project();
-        JakartaProjectVersionManager m = getManager(CompletableFuture.completedFuture(JakartaVersion.EE_10.getLabel()), true);
+        JakartaProjectVersionManager manager = getManager(CompletableFuture.completedFuture(JakartaVersion.EE_10.getLabel()), true);
 
-        assertFalse(m.isVersionAvailable(project));
-        m.resolve(project, FILE_URI);
+        assertFalse(manager.isVersionAvailable(project));
+        manager.resolve(project, FILE_URI);
         assertTrue(resolvedLatch.await(5, TimeUnit.SECONDS));
 
-        VersionData data = m.getVersionData(project);
+        VersionData data = manager.getVersionData(project);
         assertNotNull(data);
         assertEquals(JakartaVersion.EE_11.getLabel(), data.getVersion());
         assertEquals(SelectionMode.DEFAULT, data.getSelectionMode());
@@ -94,68 +91,68 @@ public class JakartaProjectVersionManagerTest {
         assertEquals(Arrays.asList("Jakarta EE 10", "Jakarta EE 9", "Jakarta EE 11"), notification.getAvailableVersions());
         assertEquals("Multiple Jakarta EE versions were detected. The default version has been applied. Use the reset Jakarta version action to select a different version.",
                      notification.getMessage());
-        m.shutdown();
+        manager.shutdown();
     }
 
     @Test
     public void resolveWithSingleVersionAppliesItWithoutNotification() throws Exception {
         String project = project();
-        JakartaProjectVersionManager m = getManager(new CompletableFuture<>(), true, Collections.singletonList(JakartaVersion.EE_10));
+        JakartaProjectVersionManager manager = getManager(new CompletableFuture<>(), true, Collections.singletonList(JakartaVersion.EE_10));
 
-        m.resolve(project, FILE_URI);
+        manager.resolve(project, FILE_URI);
         assertTrue(resolvedLatch.await(5, TimeUnit.SECONDS));
 
-        VersionData data = m.getVersionData(project);
+        VersionData data = manager.getVersionData(project);
         assertNotNull(data);
         assertEquals(JakartaVersion.EE_10.getLabel(), data.getVersion());
         assertEquals(SelectionMode.SINGLE_VERSION, data.getSelectionMode());
         assertEquals(0, prompts.get());
         assertTrue(notifications.isEmpty());
-        m.shutdown();
+        manager.shutdown();
     }
 
     @Test
     public void resetWithMultipleVersionsPromptsAndAppliesUserSelection() throws Exception {
         String project = project();
-        JakartaProjectVersionManager m = getManager(CompletableFuture.completedFuture(JakartaVersion.EE_10.getLabel()), true);
+        JakartaProjectVersionManager manager = getManager(CompletableFuture.completedFuture(JakartaVersion.EE_10.getLabel()), true);
 
-        m.reset(project);
+        manager.reset(project);
         assertTrue(resolvedLatch.await(5, TimeUnit.SECONDS));
 
-        VersionData data = m.getVersionData(project);
+        VersionData data = manager.getVersionData(project);
         assertNotNull(data);
         assertEquals(JakartaVersion.EE_10.getLabel(), data.getVersion());
         assertEquals(SelectionMode.USER_SELECTED, data.getSelectionMode());
         assertEquals(1, prompts.get());
         assertTrue(notifications.isEmpty());
-        m.shutdown();
+        manager.shutdown();
     }
 
     @Test
     public void resetWithCancelledSelectionAppliesDefaultVersion() throws Exception {
         String project = project();
-        JakartaProjectVersionManager m = getManager(CompletableFuture.completedFuture(null), true);
+        JakartaProjectVersionManager manager = getManager(CompletableFuture.completedFuture(null), true);
 
-        m.reset(project);
+        manager.reset(project);
         assertTrue(resolvedLatch.await(5, TimeUnit.SECONDS));
 
-        VersionData data = m.getVersionData(project);
+        VersionData data = manager.getVersionData(project);
         assertNotNull(data);
         assertEquals(JakartaVersion.EE_11.getLabel(), data.getVersion());
         assertEquals(SelectionMode.DEFAULT, data.getSelectionMode());
         assertEquals(1, prompts.get());
-        m.shutdown();
+        manager.shutdown();
     }
 
     @Test
     public void resetWithSingleVersionAppliesItAndNotifiesWithoutPrompt() throws Exception {
         String project = project();
-        JakartaProjectVersionManager m = getManager(new CompletableFuture<>(), true, Collections.singletonList(JakartaVersion.EE_10));
+        JakartaProjectVersionManager manager = getManager(new CompletableFuture<>(), true, Collections.singletonList(JakartaVersion.EE_10));
 
-        m.reset(project);
+        manager.reset(project);
         assertTrue(resolvedLatch.await(5, TimeUnit.SECONDS));
 
-        VersionData data = m.getVersionData(project);
+        VersionData data = manager.getVersionData(project);
         assertNotNull(data);
         assertEquals(JakartaVersion.EE_10.getLabel(), data.getVersion());
         assertEquals(SelectionMode.SINGLE_VERSION, data.getSelectionMode());
@@ -163,24 +160,24 @@ public class JakartaProjectVersionManagerTest {
         assertEquals(1, notifications.size());
         assertEquals(JakartaVersion.EE_10.getLabel(), notifications.get(0).getSelectedVersion());
         assertEquals(Collections.singletonList("Jakarta EE 10"), notifications.get(0).getAvailableVersions());
-        m.shutdown();
+        manager.shutdown();
     }
 
     @Test
     public void resolveWithClientWithoutSelectorAppliesDefaultVersionWithoutNotification() throws Exception {
         String project = project();
-        JakartaProjectVersionManager m = getManager(new CompletableFuture<>(), false);
+        JakartaProjectVersionManager manager = getManager(new CompletableFuture<>(), false);
 
-        m.resolve(project, FILE_URI);
+        manager.resolve(project, FILE_URI);
         assertTrue(resolvedLatch.await(5, TimeUnit.SECONDS));
 
-        VersionData data = m.getVersionData(project);
+        VersionData data = manager.getVersionData(project);
         assertNotNull(data);
         assertEquals(JakartaVersion.EE_11.getLabel(), data.getVersion());
         assertEquals(SelectionMode.DEFAULT, data.getSelectionMode());
         assertEquals(0, prompts.get());
         assertTrue(notifications.isEmpty());
-        m.shutdown();
+        manager.shutdown();
     }
 
     @Test
