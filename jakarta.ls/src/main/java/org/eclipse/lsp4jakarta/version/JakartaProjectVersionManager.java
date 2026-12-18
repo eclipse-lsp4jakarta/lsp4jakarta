@@ -154,10 +154,12 @@ public class JakartaProjectVersionManager {
         versionDetector.apply(projectUri, fileUri).thenAcceptAsync(detectedVersions -> {
             synchronized (lockFor(projectUri)) {
                 if (activeVersionRequests.containsKey(projectUri)) {
+                    LOGGER.info("Version selection is pending, skipping version resolution for project: " + projectUri);
                     return;
                 }
                 List<String> versions = labelsOf(detectedVersions);
                 if (versions.size() == 1) {
+                    LOGGER.info("Single Jakarta EE version " + versions.get(0) + " detected for project: " + projectUri);
                     store(projectUri, new VersionData(versions.get(0), SelectionMode.SINGLE_VERSION, versions));
                 } else {
                     applyDefaultVersion(projectUri, detectedVersions, versions);
@@ -267,6 +269,7 @@ public class JakartaProjectVersionManager {
         List<String> versions = labelsOf(detectedVersions);
 
         if (versions.size() == 1) {
+            LOGGER.info("Single Jakarta EE version " + versions.get(0) + " detected on reset for project: " + projectUri);
             store(projectUri, new VersionData(versions.get(0), SelectionMode.SINGLE_VERSION, versions));
             notifyClient(projectUri, versions, SINGLE_VERSION_MESSAGE);
         } else {

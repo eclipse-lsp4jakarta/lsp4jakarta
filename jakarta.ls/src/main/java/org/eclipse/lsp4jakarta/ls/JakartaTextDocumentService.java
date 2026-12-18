@@ -90,18 +90,39 @@ public class JakartaTextDocumentService implements TextDocumentService {
         });
     }
 
+    /**
+     * Asks the client to let the user select a Jakarta EE version.
+     *
+     * @param params the project URI and the versions to choose from
+     * @return the selected version label, or null if the user cancelled the selection
+     */
     private CompletableFuture<String> requestVersionSelection(Map<String, Object> params) {
         return jakartaLanguageServer.getLanguageClient().selectJakartaVersion(params);
     }
 
+    /**
+     * Notifies the client that a Jakarta EE version was applied to a project without asking the user.
+     *
+     * @param params the project URI, the applied version, the detected versions and the message
+     */
     private void notifyVersionApplied(JakartaVersionNotificationParams params) {
         jakartaLanguageServer.getLanguageClient().notifyJakartaVersion(params);
     }
 
+    /**
+     * Tells whether the client supports Jakarta EE version selection.
+     *
+     * @return true if the client declared the Jakarta version selector capability
+     */
     private boolean isVersionSelectorSupported() {
         return jakartaLanguageServer.getCapabilityManager().getClientCapabilities().getExtendedClientCapabilities().isJakartaVersionSelector();
     }
 
+    /**
+     * Validates again the open Java files of a project, once its Jakarta EE version is set.
+     *
+     * @param projectUri the project URI
+     */
     private void revalidateProject(String projectUri) {
         triggerValidationForAll(projectUri);
     }
@@ -110,6 +131,10 @@ public class JakartaTextDocumentService implements TextDocumentService {
      * Asks the client for the Jakarta versions of a project. The project is found from the given
      * file URI, or from the project URI when there is no file URI (reset).
      * This is the only place where the project labels are requested with the (costly) classpath analysis.
+     *
+     * @param projectUri the project URI
+     * @param fileUri the URI of a Java file of the project, or null on reset
+     * @return the detected Jakarta versions, empty if the project information is not available
      */
     private CompletableFuture<List<JakartaVersion>> detectJakartaVersions(String projectUri, String fileUri) {
         JakartaJavaProjectLabelsParams labelsParams = new JakartaJavaProjectLabelsParams();

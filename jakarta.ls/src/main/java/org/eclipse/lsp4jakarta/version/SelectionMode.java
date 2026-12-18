@@ -23,8 +23,8 @@ public enum SelectionMode {
     @SerializedName("singleVersion")
     SINGLE_VERSION("singleVersion"),
 
-    @SerializedName("selected")
-    USER_SELECTED("selected"),
+    @SerializedName("userSelected")
+    USER_SELECTED("userSelected"),
 
     @SerializedName("default")
     DEFAULT("default");
