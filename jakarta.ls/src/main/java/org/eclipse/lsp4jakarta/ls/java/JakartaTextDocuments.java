@@ -38,7 +38,6 @@ import org.eclipse.lsp4jakarta.ls.api.JakartaJavaProjectLabelsProvider;
 import org.eclipse.lsp4jakarta.ls.commons.TextDocument;
 import org.eclipse.lsp4jakarta.ls.commons.TextDocuments;
 import org.eclipse.lsp4jakarta.ls.java.JakartaTextDocuments.JakartaTextDocument;
-import org.eclipse.lsp4jakarta.version.JakartaVersion;
 
 /**
  * Java Text documents registry which manages opened Java file.

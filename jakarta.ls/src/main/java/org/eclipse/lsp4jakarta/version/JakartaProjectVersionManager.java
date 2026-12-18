@@ -13,13 +13,10 @@
 
 package org.eclipse.lsp4jakarta.version;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Properties;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiFunction;
@@ -52,14 +49,6 @@ import org.eclipse.lsp4jakarta.commons.JakartaVersionNotificationParams;
 public class JakartaProjectVersionManager {
 
     private static final Logger LOGGER = Logger.getLogger(JakartaProjectVersionManager.class.getName());
-
-    private static final String MULTIPLE_VERSIONS_MESSAGE = "Multiple Jakarta EE versions were detected. The default version has been applied. Use the reset Jakarta version action to select a different version.";
-    private static final String SINGLE_VERSION_MESSAGE = "Only one Jakarta EE version was detected. It has been applied.";
-
-    private static final String DEFAULT_VERSION_PROPERTY_KEY = "jakarta.default.version";
-    private static final String LOWEST = "lowest";
-    private static final String HIGHEST = "highest";
-    private static final String DEFAULT_VERSION_STRATEGY = loadDefaultVersionStrategy();
 
     private final Map<String, VersionData> projectVersions = new ConcurrentHashMap<>();
     // Version selection prompts waiting for the user's answer, by project
@@ -166,9 +155,10 @@ public class JakartaProjectVersionManager {
                     if (versions.size() > 1) {
                         // Client capability check
                         if (versionSelectorSupported.getAsBoolean()) {
-                            notifyClient(projectUri, versions, MULTIPLE_VERSIONS_MESSAGE);
+                            notifyClient(projectUri, versions, JakartaVersionConstants.MULTIPLE_VERSIONS_MESSAGE);
                         } else {
-                            LOGGER.info("Client does not support version selection. Using the " + DEFAULT_VERSION_STRATEGY + " detected Jakarta EE version for project: "
+                            LOGGER.info("Client does not support version selection. Using the " + JakartaVersionConstants.DEFAULT_VERSION_STRATEGY
+                                        + " detected Jakarta EE version for project: "
                                         + projectUri);
                         }
                     }
@@ -197,6 +187,7 @@ public class JakartaProjectVersionManager {
             return;
         }
 
+        LOGGER.info("Resetting Jakarta EE version for project: " + projectUri);
         clear(projectUri);
 
         // No file URI is available on reset, the project is found from its URI
@@ -271,8 +262,9 @@ public class JakartaProjectVersionManager {
         if (versions.size() == 1) {
             LOGGER.info("Single Jakarta EE version " + versions.get(0) + " detected on reset for project: " + projectUri);
             store(projectUri, new VersionData(versions.get(0), SelectionMode.SINGLE_VERSION, versions));
-            notifyClient(projectUri, versions, SINGLE_VERSION_MESSAGE);
+            notifyClient(projectUri, versions, JakartaVersionConstants.SINGLE_VERSION_MESSAGE);
         } else {
+            LOGGER.info("Multiple Jakarta EE versions " + versions + " detected on reset. Asking the user to select one for project: " + projectUri);
             promptForVersionSelection(projectUri, "reset", detectedVersions, versions);
             return;
         }
@@ -283,7 +275,7 @@ public class JakartaProjectVersionManager {
      * Stores the default version among the detected ones. Must be called while holding the project lock.
      */
     private void applyDefaultVersion(String projectUri, List<JakartaVersion> detectedVersions, List<String> versions) {
-        store(projectUri, new VersionData(selectDefaultVersion(detectedVersions, DEFAULT_VERSION_STRATEGY), SelectionMode.DEFAULT, versions));
+        store(projectUri, new VersionData(selectDefaultVersion(detectedVersions, JakartaVersionConstants.DEFAULT_VERSION_STRATEGY), SelectionMode.DEFAULT, versions));
     }
 
     private static List<String> labelsOf(List<JakartaVersion> detectedVersions) {
@@ -302,6 +294,7 @@ public class JakartaProjectVersionManager {
         JakartaVersionNotificationParams params = new JakartaVersionNotificationParams(projectUri, projectVersions.get(projectUri).getVersion(), versions, message);
         try {
             versionNotifier.accept(params);
+            LOGGER.info("Notified the client of Jakarta EE version " + params.getSelectedVersion() + " for project: " + projectUri);
         } catch (RuntimeException e) {
             LOGGER.warning("Could not notify the client of the Jakarta EE version of project " + projectUri + ": " + e.getMessage());
         }
@@ -334,13 +327,16 @@ public class JakartaProjectVersionManager {
             synchronized (projectLock) {
                 if (!activeVersionRequests.remove(projectUri, versionRequest)) {
                     // The version was reset while this prompt was open
+                    LOGGER.info("Ignoring the answer of an outdated version selection (" + context + ") for project: " + projectUri);
                     return;
                 }
 
                 if (selectedVersion != null) {
+                    LOGGER.info("Jakarta EE version " + selectedVersion + " selected by the user (" + context + ") for project: " + projectUri);
                     store(projectUri, new VersionData(selectedVersion, SelectionMode.USER_SELECTED, versions));
                 } else {
-                    LOGGER.info("Jakarta EE version selection cancelled (" + context + "). Using the " + DEFAULT_VERSION_STRATEGY + " detected Jakarta EE version for project: "
+                    LOGGER.info("Jakarta EE version selection cancelled (" + context + "). Using the " + JakartaVersionConstants.DEFAULT_VERSION_STRATEGY
+                                + " detected Jakarta EE version for project: "
                                 + projectUri);
                     applyDefaultVersion(projectUri, detectedVersions, versions);
                 }
@@ -375,31 +371,12 @@ public class JakartaProjectVersionManager {
      * Picks the default version among the detected ones.
      *
      * @param detectedVersions the versions detected on the project's classpath
-     * @param strategy {@value #LOWEST} to pick the lowest version, anything else picks the highest
+     * @param strategy {@value JakartaVersionConstants#LOWEST} to pick the lowest version, anything else picks the highest
      * @return the label of the chosen version, or the label of Jakarta EE 9 if nothing was detected
      */
     static String selectDefaultVersion(List<JakartaVersion> detectedVersions, String strategy) {
         Comparator<JakartaVersion> byLevel = Comparator.comparingInt(JakartaVersion::getLevel);
-        return detectedVersions.stream().max(LOWEST.equals(strategy) ? byLevel.reversed() : byLevel).map(JakartaVersion::getLabel).orElse(JakartaVersion.EE_9.getLabel());
+        return detectedVersions.stream().max(JakartaVersionConstants.LOWEST.equals(strategy) ? byLevel.reversed() : byLevel).map(JakartaVersion::getLabel).orElse(JakartaVersion.EE_9.getLabel());
     }
 
-    /**
-     * Loads the default version strategy ({@value #LOWEST} or {@value #HIGHEST}) from application.properties.
-     * Falls back to {@value #HIGHEST} if the file or property is missing or has another value.
-     */
-    private static String loadDefaultVersionStrategy() {
-        try (InputStream input = JakartaProjectVersionManager.class.getResourceAsStream("/application.properties")) {
-            if (input != null) {
-                Properties properties = new Properties();
-                properties.load(input);
-                String value = properties.getProperty(DEFAULT_VERSION_PROPERTY_KEY);
-                if (value != null && LOWEST.equalsIgnoreCase(value.trim())) {
-                    return LOWEST;
-                }
-            }
-        } catch (IOException | RuntimeException e) {
-            LOGGER.warning("Could not load application.properties, using the " + HIGHEST + " detected version as default: " + e.getMessage());
-        }
-        return HIGHEST;
-    }
 }
