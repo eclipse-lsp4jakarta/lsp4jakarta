@@ -1,5 +1,5 @@
 /*******************************************************************************
-* Copyright (c) 2018 Red Hat Inc. and others.
+* Copyright (c) 2018, 2026 Red Hat Inc. and others.
 *
 * This program and the accompanying materials are made available under the
 * terms of the Eclipse Public License v. 2.0 which is available at
@@ -15,6 +15,7 @@ package org.eclipse.lsp4jakarta.settings.capabilities;
 
 import static org.eclipse.lsp4jakarta.settings.capabilities.ServerCapabilitiesConstants.DEFAULT_CODEACTION_OPTIONS;
 import static org.eclipse.lsp4jakarta.settings.capabilities.ServerCapabilitiesConstants.DEFAULT_COMPLETION_OPTIONS;
+import static org.eclipse.lsp4jakarta.settings.capabilities.ServerCapabilitiesConstants.DEFAULT_EXECUTE_COMMAND_OPTIONS;
 
 import org.eclipse.lsp4j.ServerCapabilities;
 import org.eclipse.lsp4j.TextDocumentSyncKind;
@@ -46,6 +47,8 @@ public class ServerCapabilitiesInitializer {
         if (!clientCapabilities.isCodeActionDynamicRegistered()) {
             serverCapabilities.setCodeActionProvider(DEFAULT_CODEACTION_OPTIONS);
         }
+        // Register execute command capability
+        serverCapabilities.setExecuteCommandProvider(DEFAULT_EXECUTE_COMMAND_OPTIONS);
 
         return serverCapabilities;
     }

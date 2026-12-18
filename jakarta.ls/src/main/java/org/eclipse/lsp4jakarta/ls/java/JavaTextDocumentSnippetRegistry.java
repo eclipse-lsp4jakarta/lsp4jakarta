@@ -1,5 +1,5 @@
 /*******************************************************************************
-* Copyright (c) 2020 Red Hat Inc. and others.
+* Copyright (c) 2020, 2026 Red Hat Inc. and others.
 *
 * This program and the accompanying materials are made available under the
 * terms of the Eclipse Public License v. 2.0 which is available at
@@ -18,6 +18,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiPredicate;
+import java.util.stream.Collectors;
 
 import org.eclipse.lsp4j.CompletionItem;
 import org.eclipse.lsp4jakarta.commons.ProjectLabelInfoEntry;
@@ -142,7 +143,16 @@ public class JavaTextDocumentSnippetRegistry extends TextDocumentSnippetRegistry
 
     public List<CompletionItem> getCompletionItems(JakartaTextDocument document, int completionOffset,
                                                    boolean canSupportMarkdown, boolean snippetsSupported,
-                                                   BiPredicate<ISnippetContext<?>, Map<String, String>> contextFilter, ProjectLabelInfoEntry projectInfo) {
+                                                   BiPredicate<ISnippetContext<?>, Map<String, String>> contextFilter,
+                                                   ProjectLabelInfoEntry projectInfo) {
+        return getCompletionItems(document, completionOffset, canSupportMarkdown, snippetsSupported,
+                                  contextFilter, projectInfo, null);
+    }
+
+    public List<CompletionItem> getCompletionItems(JakartaTextDocument document, int completionOffset,
+                                                   boolean canSupportMarkdown, boolean snippetsSupported,
+                                                   BiPredicate<ISnippetContext<?>, Map<String, String>> contextFilter,
+                                                   ProjectLabelInfoEntry projectInfo, String selectedVersion) {
         Map<String, String> model = new HashMap<>();
         String packageStatement = "";
         String packageName = document.getPackageName();
@@ -170,8 +180,38 @@ public class JavaTextDocumentSnippetRegistry extends TextDocumentSnippetRegistry
         model.put(PACKAGENAME_KEY, packageStatement);
         model.put(EE_NAMESPACE_KEY,
                   projectInfo.getLabels().contains(JavaTextDocumentSnippetRegistry.JAKARTA_FLAG_TYPE) ? JavaTextDocumentSnippetRegistry.JAKARTA_VALUE : JavaTextDocumentSnippetRegistry.JAVAX_VALUE);
-        return super.getCompletionItems(document, completionOffset, canSupportMarkdown, snippetsSupported,
-                                        contextFilter, model);
+
+        List<CompletionItem> items = super.getCompletionItems(document, completionOffset, canSupportMarkdown, snippetsSupported,
+                                                              contextFilter, model);
+
+        return filterItemsByVersion(items, selectedVersion);
+    }
+
+    /**
+     * Removes the completion items of snippets that do not support the selected
+     * Jakarta EE version.
+     * <p>
+     * Each item is matched back to its snippet through its filterText (the first
+     * prefix of the snippet). Items that cannot be matched to a snippet are kept.
+     * </p>
+     *
+     * @param items the completion items to filter
+     * @param selectedVersion the selected version level (for example "10"), or null to keep all items
+     * @return the items whose snippet supports the selected version
+     */
+    private List<CompletionItem> filterItemsByVersion(List<CompletionItem> items, String selectedVersion) {
+        if (selectedVersion == null) {
+            return items;
+        }
+
+        Map<String, Snippet> snippetByPrefix = getSnippets().stream().filter(s -> s.getPrefixes() != null
+                                                                                  && !s.getPrefixes().isEmpty()).collect(Collectors.toMap(s -> s.getPrefixes().get(0), s -> s,
+                                                                                                                                          (a, b) -> a));
+
+        return items.stream().filter(item -> {
+            Snippet snippet = snippetByPrefix.get(item.getFilterText());
+            return snippet == null || snippet.supportsVersion(selectedVersion);
+        }).collect(Collectors.toList());
     }
 
 }

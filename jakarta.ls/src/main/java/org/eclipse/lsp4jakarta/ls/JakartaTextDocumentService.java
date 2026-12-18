@@ -1,5 +1,5 @@
 /*******************************************************************************
-* Copyright (c) 2020, 2023 IBM Corporation and others.
+* Copyright (c) 2020, 2026 IBM Corporation and others.
 *
 * This program and the accompanying materials are made available under the
 * terms of the Eclipse Public License v. 2.0 which is available at
@@ -16,8 +16,9 @@ package org.eclipse.lsp4jakarta.ls;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
@@ -47,9 +48,10 @@ import org.eclipse.lsp4jakarta.commons.JakartaJavaCompletionParams;
 import org.eclipse.lsp4jakarta.commons.JakartaJavaCompletionResult;
 import org.eclipse.lsp4jakarta.commons.JakartaJavaDiagnosticsParams;
 import org.eclipse.lsp4jakarta.commons.JakartaJavaDiagnosticsSettings;
+import org.eclipse.lsp4jakarta.commons.JakartaJavaProjectLabelsParams;
+import org.eclipse.lsp4jakarta.commons.JakartaVersionNotificationParams;
 import org.eclipse.lsp4jakarta.commons.JavaCursorContextResult;
 import org.eclipse.lsp4jakarta.ls.commons.BadLocationException;
-import org.eclipse.lsp4jakarta.ls.commons.TextDocument;
 import org.eclipse.lsp4jakarta.ls.commons.ValidatorDelayer;
 import org.eclipse.lsp4jakarta.ls.commons.client.ExtendedClientCapabilities;
 import org.eclipse.lsp4jakarta.ls.java.JakartaTextDocuments;
@@ -59,6 +61,9 @@ import org.eclipse.lsp4jakarta.settings.JakartaTraceSettings;
 import org.eclipse.lsp4jakarta.settings.SharedSettings;
 import org.eclipse.lsp4jakarta.snippets.JavaSnippetCompletionContext;
 import org.eclipse.lsp4jakarta.snippets.SnippetContextForJava;
+import org.eclipse.lsp4jakarta.version.JakartaVersion;
+import org.eclipse.lsp4jakarta.version.JakartaProjectVersionManager;
+import org.eclipse.lsp4jakarta.version.VersionData;
 
 public class JakartaTextDocumentService implements TextDocumentService {
 
@@ -72,13 +77,71 @@ public class JakartaTextDocumentService implements TextDocumentService {
 
     private ValidatorDelayer<JakartaTextDocument> validatorDelayer;
 
+    // Jakarta EE version management
+    private final JakartaProjectVersionManager versionManager;
+
     public JakartaTextDocumentService(JakartaLanguageServer jls, SharedSettings sharedSettings, JakartaTextDocuments jakartaTextDocuments) {
         this.jakartaLanguageServer = jls;
         this.sharedSettings = sharedSettings;
         this.documents = jakartaTextDocuments;
+        this.versionManager = new JakartaProjectVersionManager(this::requestVersionSelection, this::isVersionSelectorSupported, this::notifyVersionApplied, this::revalidateProject, this::detectJakartaVersions);
         this.validatorDelayer = new ValidatorDelayer<>((javaTextDocument) -> {
             triggerValidationFor(javaTextDocument);
         });
+    }
+
+    /**
+     * Asks the client to let the user select a Jakarta EE version.
+     *
+     * @param params the project URI and the versions to choose from
+     * @return the selected version label, or null if the user cancelled the selection
+     */
+    private CompletableFuture<String> requestVersionSelection(Map<String, Object> params) {
+        return jakartaLanguageServer.getLanguageClient().selectJakartaVersion(params);
+    }
+
+    /**
+     * Notifies the client that a Jakarta EE version was applied to a project without asking the user.
+     *
+     * @param params the project URI, the applied version, the detected versions and the message
+     */
+    private void notifyVersionApplied(JakartaVersionNotificationParams params) {
+        jakartaLanguageServer.getLanguageClient().notifyJakartaVersion(params);
+    }
+
+    /**
+     * Tells whether the client supports Jakarta EE version selection.
+     *
+     * @return true if the client declared the Jakarta version selector capability
+     */
+    private boolean isVersionSelectorSupported() {
+        return jakartaLanguageServer.getCapabilityManager().getClientCapabilities().getExtendedClientCapabilities().isJakartaVersionSelector();
+    }
+
+    /**
+     * Validates again the open Java files of a project, once its Jakarta EE version is set.
+     *
+     * @param projectUri the project URI
+     */
+    private void revalidateProject(String projectUri) {
+        triggerValidationForAll(projectUri);
+    }
+
+    /**
+     * Asks the client for the Jakarta versions of a project. The project is found from the given
+     * file URI, or from the project URI when there is no file URI (reset).
+     * This is the only place where the project labels are requested with the (costly) classpath analysis.
+     *
+     * @param projectUri the project URI
+     * @param fileUri the URI of a Java file of the project, or null on reset
+     * @return the detected Jakarta versions, empty if the project information is not available
+     */
+    private CompletableFuture<List<JakartaVersion>> detectJakartaVersions(String projectUri, String fileUri) {
+        JakartaJavaProjectLabelsParams labelsParams = new JakartaJavaProjectLabelsParams();
+        labelsParams.setUri(fileUri);
+        labelsParams.setProjectUri(projectUri);
+        labelsParams.setComputeJakartaVersions(true);
+        return jakartaLanguageServer.getJavaProjectLabels(labelsParams).thenApply(projectInfo -> projectInfo != null ? projectInfo.getJakartaVersions() : Collections.<JakartaVersion> emptyList());
     }
 
     @Override
@@ -91,6 +154,10 @@ public class JakartaTextDocumentService implements TextDocumentService {
 
     @Override
     public CompletableFuture<Either<List<CompletionItem>, CompletionList>> completion(CompletionParams params) {
+
+        LOGGER.info("uri-----" + params.getTextDocument().getUri());
+        //JakartaVersion v = JakartaVersionFinder.analyzeClasspath(params.getTextDocument().getUri());
+        //System.out.println("Jakarta  version--------v-------" + v.getLabel());
 
         JakartaTextDocument document = documents.get(params.getTextDocument().getUri());
 
@@ -115,6 +182,9 @@ public class JakartaTextDocumentService implements TextDocumentService {
 
             cancelChecker.checkCanceled();
 
+            List<JakartaVersion> versions = projectInfo.getJakartaVersions();
+            LOGGER.info("versions-----" + versions);
+
             return javaParticipantCompletionsFuture.thenApply((completionResult) -> {
                 cancelChecker.checkCanceled();
 
@@ -131,6 +201,9 @@ public class JakartaTextDocumentService implements TextDocumentService {
                 // that for snippet selection
                 JavaCursorContextResult cursorContext = completionResult.getCursorContext();
 
+                // Get selected version for this project
+                String selectedVersion = versionManager.getSelectedVersionLevel(projectInfo != null ? projectInfo.getUri() : null);
+
                 // calculate the snippet completion items based on the cursor context
                 JavaTextDocumentSnippetRegistry snippetRegistry = documents.getSnippetRegistry();
                 List<CompletionItem> snippetCompletionItems = snippetRegistry.getCompletionItems(
@@ -142,7 +215,7 @@ public class JakartaTextDocumentService implements TextDocumentService {
                                                                                                          return ((SnippetContextForJava) context).isMatch(new JavaSnippetCompletionContext(projectInfo, cursorContext));
                                                                                                      }
                                                                                                      return true;
-                                                                                                 }, projectInfo);
+                                                                                                 }, projectInfo, selectedVersion);
                 list.getItems().addAll(snippetCompletionItems);
 
                 // This reduces the number of completion requests to the server. See:
@@ -189,7 +262,45 @@ public class JakartaTextDocumentService implements TextDocumentService {
 
     @Override
     public void didOpen(DidOpenTextDocumentParams params) {
-        validate(documents.onDidOpenTextDocument(params), false);
+        JakartaTextDocument document = documents.onDidOpenTextDocument(params);
+
+        handleVersionSelectionAndValidate(document);
+    }
+
+    /**
+     * Handles Jakarta EE version selection for a project and triggers validation.
+     * This method ensures that:
+     * 1. Only one version request is sent per project (even if multiple files open simultaneously)
+     * 2. The call returns immediately without blocking
+     * 3. All callbacks execute on a separate thread pool
+     * 4. The selected version is persisted to a .jakartals/jakarta-version file in the project directory
+     * 5. Uses in-memory cache for fast access, with file as persistent storage
+     * 6. The classpath analysis is only requested from the client when the version is
+     * neither cached nor stored in the version file
+     *
+     * @param document The document to validate
+     */
+    private void handleVersionSelectionAndValidate(JakartaTextDocument document) {
+        document.executeIfInJakartaProject((projectInfo, cancelChecker) -> {
+            // Get the project URI from projectInfo - this is the project-level identifier
+            String projectUri = projectInfo.getUri();
+            if (projectUri == null) {
+                // Project URI not available, skip version selection and run diagnostics directly
+                triggerValidationFor(Arrays.asList(document.getUri()), null);
+                return null;
+            }
+
+            // Version already known (cache or file): no analysis needed, validate this document.
+            if (versionManager.isVersionAvailable(projectUri)) {
+                triggerValidationFor(Arrays.asList(document.getUri()), projectUri);
+                return null;
+            }
+
+            // Version unknown: the manager detects the versions (Jakarta analysis), then sets or
+            // requests the version and revalidates all open files.
+            versionManager.resolve(projectUri, document.getUri());
+            return null;
+        }, null, true);
     }
 
     @Override
@@ -212,15 +323,20 @@ public class JakartaTextDocumentService implements TextDocumentService {
     }
 
     /**
-     * Validate all opened Java files which belong to a Jakarta project.
+     * Validate all opened Java files which belong to a Jakarta project. The files
+     * are grouped by the project URI stored in each document, so that each project
+     * is validated with its own Jakarta EE version.
      *
-     * @param projectURIs list of project URIs filter and null otherwise.
+     * @param projectUri the project URI to validate, or null to validate the files of all projects.
      */
-    private void triggerValidationForAll(Set<String> projectURIs) {
-        triggerValidationFor(documents.all().stream() //
-                        .filter(document -> projectURIs == null || projectURIs.contains(document.getProjectURI())) //
-                        .map(TextDocument::getUri) //
-                        .collect(Collectors.toList()));
+    private void triggerValidationForAll(String projectUri) {
+        Map<String, List<String>> urisByProject = new HashMap<>();
+        for (JakartaTextDocument document : documents.all()) {
+            if (projectUri == null || projectUri.equals(document.getProjectURI())) {
+                urisByProject.computeIfAbsent(document.getProjectURI(), k -> new ArrayList<>()).add(document.getUri());
+            }
+        }
+        urisByProject.forEach((uriOfProject, uris) -> triggerValidationFor(uris, uriOfProject));
     }
 
     /**
@@ -229,24 +345,31 @@ public class JakartaTextDocumentService implements TextDocumentService {
      * @param document the opened Java file.
      */
     private void triggerValidationFor(JakartaTextDocument document) {
-        document.executeIfInJakartaProject((projectinfo, cancelChecker) -> {
-            String uri = document.getUri();
-            triggerValidationFor(Arrays.asList(uri));
-            return null;
-        }, null, true);
+        handleVersionSelectionAndValidate(document);
     }
 
     /**
      * Validate all given Java files uris.
      *
      * @param uris Java files uris to validate.
+     * @param projectUri The project URI for version information lookup (can be null).
      */
-    private void triggerValidationFor(List<String> uris) {
+    private void triggerValidationFor(List<String> uris, String projectUri) {
         if (uris.isEmpty()) {
             return;
         }
 
-        JakartaJavaDiagnosticsParams javaParams = new JakartaJavaDiagnosticsParams(uris, new JakartaJavaDiagnosticsSettings(null));
+        // Create diagnostics settings and populate with version information
+        JakartaJavaDiagnosticsSettings settings = new JakartaJavaDiagnosticsSettings(null);
+
+        // Get version information from the project URI
+        VersionData versionData = versionManager.getVersionData(projectUri);
+        if (versionData != null) {
+            settings.setSelectedVersion(versionData.getVersion());
+            settings.setAvailableVersions(versionData.getAvailableVersions());
+        }
+
+        JakartaJavaDiagnosticsParams javaParams = new JakartaJavaDiagnosticsParams(uris, settings);
 
         boolean markdownSupported = sharedSettings.getHoverSettings().isContentFormatSupported(MarkupKind.MARKDOWN);
         if (markdownSupported) {
@@ -272,6 +395,14 @@ public class JakartaTextDocumentService implements TextDocumentService {
     }
 
     /**
+     * Shutdown the text document service and clean up resources.
+     * Note: Version files on disk are preserved for persistence across server restarts.
+     */
+    public void shutdown() {
+        versionManager.shutdown();
+    }
+
+    /**
      * Update shared settings from the client capabilities.
      *
      * @param capabilities the client capabilities
@@ -294,5 +425,19 @@ public class JakartaTextDocumentService implements TextDocumentService {
     public void updateTraceSettings(JakartaTraceSettings newTrace) {
         JakartaTraceSettings trace = sharedSettings.getTraceSettings();
         trace.update(newTrace);
+    }
+
+    /**
+     * Resets the Jakarta EE version for a project and triggers re-selection and re-validation.
+     * This method:
+     * 1. Clears the version from memory cache
+     * 2. Deletes the version file from disk
+     * 3. Prompts user to select a new version
+     * 4. Re-validates all opened Jakarta files after selection
+     *
+     * @param projectUri The project URI to reset version for
+     */
+    public void resetVersionAndRevalidate(String projectUri) {
+        versionManager.reset(projectUri);
     }
 }

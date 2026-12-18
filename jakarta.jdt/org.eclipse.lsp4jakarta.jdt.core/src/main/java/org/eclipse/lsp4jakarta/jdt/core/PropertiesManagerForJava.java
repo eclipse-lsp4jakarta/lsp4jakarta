@@ -1,5 +1,5 @@
 /*******************************************************************************
-* Copyright (c) 2019 Red Hat Inc. and others.
+* Copyright (c) 2019, 2026 Red Hat Inc. and others.
 *
 * This program and the accompanying materials are made available under the
 * terms of the Eclipse Public License v. 2.0 which is available at
@@ -354,7 +354,7 @@ public class PropertiesManagerForJava {
         definitions.forEach(definition -> {
             List<Diagnostic> collectedDiagnostics = definition.collectDiagnostics(context, monitor);
             if (collectedDiagnostics != null && !collectedDiagnostics.isEmpty()) {
-                diagnostics.addAll(collectedDiagnostics);
+                diagnostics.addAll(context.filterByJakartaVersion(collectedDiagnostics));
             }
         });
         definitions.forEach(definition -> definition.endDiagnostics(context, monitor));

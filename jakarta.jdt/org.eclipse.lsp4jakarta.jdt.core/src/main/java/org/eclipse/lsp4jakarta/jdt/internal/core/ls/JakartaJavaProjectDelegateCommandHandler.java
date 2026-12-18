@@ -1,5 +1,5 @@
 /*******************************************************************************
-* Copyright (c) 2020 Red Hat Inc. and others.
+* Copyright (c) 2020, 2026 Red Hat Inc. and others.
 *
 * This program and the accompanying materials are made available under the
 * terms of the Eclipse Public License v. 2.0 which is available at
@@ -13,6 +13,7 @@
 *******************************************************************************/
 package org.eclipse.lsp4jakarta.jdt.internal.core.ls;
 
+import static org.eclipse.lsp4jakarta.jdt.internal.core.ls.ArgumentUtils.getBoolean;
 import static org.eclipse.lsp4jakarta.jdt.internal.core.ls.ArgumentUtils.getFirst;
 import static org.eclipse.lsp4jakarta.jdt.internal.core.ls.ArgumentUtils.getString;
 import static org.eclipse.lsp4jakarta.jdt.internal.core.ls.ArgumentUtils.getStringList;
@@ -50,17 +51,20 @@ public class JakartaJavaProjectDelegateCommandHandler extends AbstractJakartaDel
             throw new UnsupportedOperationException(String.format(
                                                                   "Command '%s' must be called with one JakartaJavaProjectLabelsParams argument!", commandId));
         }
-        // Get project name from the java file URI
+        // Get project name from the project URI or the java file URI
         String javaFileUri = getString(obj, "uri");
-        if (javaFileUri == null) {
+        String projectUri = getString(obj, "projectUri");
+        if (javaFileUri == null && projectUri == null) {
             throw new UnsupportedOperationException(String.format(
-                                                                  "Command '%s' must be called with required JakartaJavaProjectLabelsParams.uri (java file URI)!",
+                                                                  "Command '%s' must be called with required JakartaJavaProjectLabelsParams.uri (java file URI) or JakartaJavaProjectLabelsParams.projectUri!",
                                                                   commandId));
         }
         List<String> types = getStringList(obj, "types");
         JakartaJavaProjectLabelsParams params = new JakartaJavaProjectLabelsParams();
         params.setUri(javaFileUri);
+        params.setProjectUri(projectUri);
         params.setTypes(types);
+        params.setComputeJakartaVersions(getBoolean(obj, "computeJakartaVersions"));
         return ProjectLabelManager.getInstance().getProjectLabelInfo(params, JDTUtilsLSImpl.getInstance(), monitor);
     }
 }

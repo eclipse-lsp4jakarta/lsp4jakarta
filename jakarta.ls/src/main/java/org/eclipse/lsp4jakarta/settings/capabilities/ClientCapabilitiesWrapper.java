@@ -1,5 +1,5 @@
 /*******************************************************************************
-* Copyright (c) 2019 Red Hat Inc. and others.
+* Copyright (c) 2019, 2026 Red Hat Inc. and others.
 *
 * This program and the accompanying materials are made available under the
 * terms of the Eclipse Public License v. 2.0 which is available at
@@ -110,6 +110,15 @@ public class ClientCapabilitiesWrapper {
                && capabilities.getTextDocument().getCodeAction().getResolveSupport() != null
                && capabilities.getTextDocument().getCodeAction().getResolveSupport().getProperties() != null
                && capabilities.getTextDocument().getCodeAction().getResolveSupport().getProperties().contains("edit");
+    }
+
+    /**
+     * Returns the extended client capabilities.
+     *
+     * @return the extended client capabilities
+     */
+    public ExtendedClientCapabilities getExtendedClientCapabilities() {
+        return extendedCapabilities != null ? extendedCapabilities : new ExtendedClientCapabilities();
     }
 
 }
