@@ -23,8 +23,7 @@ public enum ErrorCode implements IJavaErrorCode {
     UnusedConstructor,
     AmbiguousConstructors,
     NoPublicConstructors,
-    InvalidConstraintTarget,
-    InvalidJakartaNamespace;
+    InvalidConstraintTarget;
 
     /**
      * {@inheritDoc}
