@@ -284,11 +284,6 @@ public class JakartaTextDocumentService implements TextDocumentService {
         document.executeIfInJakartaProject((projectInfo, cancelChecker) -> {
             // Get the project URI from projectInfo - this is the project-level identifier
             String projectUri = projectInfo.getUri();
-            if (projectUri == null) {
-                // Project URI not available, skip version selection and run diagnostics directly
-                triggerValidationFor(Arrays.asList(document.getUri()), null);
-                return null;
-            }
 
             // Version already known (cache or file): no analysis needed, validate this document.
             if (versionManager.isVersionAvailable(projectUri)) {
