@@ -42,7 +42,9 @@ public class Snippet {
 
     private ISnippetContext<?> context;
 
-    private List<String> versions;
+    private Integer minVersion;
+
+    private Integer maxVersion;
 
     public String getLabel() {
         return label;
@@ -108,12 +110,20 @@ public class Snippet {
         this.context = context;
     }
 
-    public List<String> getVersions() {
-        return versions;
+    public Integer getMinVersion() {
+        return minVersion;
     }
 
-    public void setVersions(List<String> versions) {
-        this.versions = versions;
+    public void setMinVersion(Integer minVersion) {
+        this.minVersion = minVersion;
+    }
+
+    public Integer getMaxVersion() {
+        return maxVersion;
+    }
+
+    public void setMaxVersion(Integer maxVersion) {
+        this.maxVersion = maxVersion;
     }
 
     public boolean hasContext() {
@@ -129,16 +139,27 @@ public class Snippet {
     }
 
     /**
-     * Checks if the given version is supported by this snippet.
+     * Checks if this snippet applies to the given Jakarta EE version level.
+     * The snippet applies from {@code minVersion} (inclusive) up to
+     * {@code maxVersion} (inclusive). A missing bound means no limit on that side.
      *
-     * @param version the version to check
-     * @return true if the snippet supports the given version, false otherwise
+     * @param version the Jakarta EE version level of the project (for example "10")
+     * @return true if the snippet applies to the given version level, false otherwise
      */
     public boolean supportsVersion(String version) {
-        if (versions == null || versions.isEmpty()) {
+        if (minVersion == null && maxVersion == null) {
             return true; // no version restriction, support all versions
         }
-        return versions.contains(version);
+        int level;
+        try {
+            level = Integer.parseInt(version);
+        } catch (NumberFormatException e) {
+            return true; // unknown version level, do not hide the snippet
+        }
+        if (minVersion != null && level < minVersion) {
+            return false;
+        }
+        return maxVersion == null || level <= maxVersion;
     }
 
 }

@@ -1,7 +1,7 @@
 {
 	"Jakarta Faces - @FlowScoped": {
 		"prefix": "faces_flowscoped",
-		"version": ["9"],
+		"minVersion": 9,
 		"body": [
 			"package ${1:packagename};",
 			"",
@@ -46,7 +46,7 @@
 	},
 	"Jakarta Faces - @FacesBehavior": {
 		"prefix": "faces_behavior",
-		"version": ["9"],
+		"minVersion": 9,
 		"body": [
 			"package ${1:packagename};",
 			"",
@@ -82,6 +82,7 @@
 	},
 	"Jakarta Faces - @View": {
 		"prefix": "faces_view",
+		"minVersion": 11,
 		"body": [
 			"package ${1:packagename};",
 			"",

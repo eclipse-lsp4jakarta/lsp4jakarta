@@ -39,7 +39,8 @@ class SnippetDeserializer implements JsonDeserializer<Snippet> {
     private static final String SCOPE_ELT = "scope";
     private static final String BODY_ELT = "body";
     private static final String CONTEXT_ELT = "context";
-    private static final String VERSION_ELT = "version";
+    private static final String MIN_VERSION_ELT = "minVersion";
+    private static final String MAX_VERSION_ELT = "maxVersion";
 
     private final TypeAdapter<? extends ISnippetContext<?>> contextDeserializer;
 
@@ -96,19 +97,14 @@ class SnippetDeserializer implements JsonDeserializer<Snippet> {
             snippet.setScope(scope);
         }
 
-        // version (supports both string and array for backward compatibility)
-        JsonElement versionElt = snippetObj.get(VERSION_ELT);
-        if (versionElt != null) {
-            List<String> versions = new ArrayList<>();
-            if (versionElt.isJsonArray()) {
-                JsonArray versionArray = (JsonArray) versionElt;
-                versionArray.forEach(elt -> {
-                    versions.add(elt.getAsString());
-                });
-            } else if (versionElt.isJsonPrimitive()) {
-                versions.add(versionElt.getAsString());
-            }
-            snippet.setVersions(versions);
+        // Jakarta EE version range (levels such as 9, 10, 11), both bounds are optional
+        JsonElement minVersionElt = snippetObj.get(MIN_VERSION_ELT);
+        if (minVersionElt != null) {
+            snippet.setMinVersion(minVersionElt.getAsInt());
+        }
+        JsonElement maxVersionElt = snippetObj.get(MAX_VERSION_ELT);
+        if (maxVersionElt != null) {
+            snippet.setMaxVersion(maxVersionElt.getAsInt());
         }
 
         // context
