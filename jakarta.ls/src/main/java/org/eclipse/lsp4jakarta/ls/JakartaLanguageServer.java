@@ -1,5 +1,5 @@
 /*******************************************************************************
-* Copyright (c) 2020, 2024 IBM Corporation and others.
+* Copyright (c) 2020, 2026 IBM Corporation and others.
 *
 * This program and the accompanying materials are made available under the
 * terms of the Eclipse Public License v. 2.0 which is available at
@@ -140,6 +140,9 @@ public class JakartaLanguageServer implements LanguageServer, ProcessLanguageSer
         // Perform some clean up. During shutdown, TextDocumentService.didClose() may not be called properly.
         textDocumentService.cleanDiagnostics();
 
+        // Shutdown text document service (cancels in-flight requests, stops executor)
+        textDocumentService.shutdown();
+
         // If requested by the client, on shutdown (i.e. last file closed), shutdown the language server.
         if (capabilityManager.getClientCapabilities().shouldLanguageServerExitOnShutdown()) {
             LOGGER.info("Jakarta EE server is shutting down");
@@ -237,5 +240,17 @@ public class JakartaLanguageServer implements LanguageServer, ProcessLanguageSer
     public void setTrace(SetTraceParams params) {
         // to avoid having UnsupportedOperationException, the method is implemented
         // FIXME : implement the behavior of this method.
+    }
+
+    /**
+     * Handles the jakarta/resetVersion notification from the client.
+     * Resets the Jakarta EE version for a project, prompts for re-selection,
+     * and re-validates all opened files in the project.
+     *
+     * @param projectUri The project URI to reset version for
+     */
+    public void resetJakartaVersion(String projectUri) {
+        LOGGER.info("Received jakarta/resetVersion notification for project: " + projectUri);
+        textDocumentService.resetVersionAndRevalidate(projectUri);
     }
 }

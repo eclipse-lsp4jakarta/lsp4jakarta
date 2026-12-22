@@ -18,6 +18,7 @@ import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Optional;
 
 import org.eclipse.lsp4jakarta.commons.JavaCursorContextKind;
@@ -323,6 +324,40 @@ public class JakartaSnippetRegistryTest {
                             JavaCursorContextKind.IN_EMPTY_FILE);
     }
 
+    /**
+     * Snippets tagged with minVersion 9 apply to EE 9, 10 and 11 projects.
+     */
+    @Test
+    public void snippetSupportsLaterVersionsThanMinVersionTest() {
+        Snippet servletSnippet = findByPrefix("servlet_generic", registry).get();
+        assertTrue("servlet_generic should support EE 9", servletSnippet.supportsVersion("9"));
+        assertTrue("servlet_generic should support EE 10", servletSnippet.supportsVersion("10"));
+        assertTrue("servlet_generic should support EE 11", servletSnippet.supportsVersion("11"));
+    }
+
+    /**
+     * faces_view needs Faces 4.1 (EE 11), so it is only offered from EE 11.
+     */
+    @Test
+    public void snippetNotSupportedBeforeMinVersionTest() {
+        Snippet facesViewSnippet = findByPrefix("faces_view", registry).get();
+        assertFalse("faces_view should not be offered in EE 9", facesViewSnippet.supportsVersion("9"));
+        assertFalse("faces_view should not be offered in EE 10", facesViewSnippet.supportsVersion("10"));
+        assertTrue("faces_view should be offered in EE 11", facesViewSnippet.supportsVersion("11"));
+    }
+
+    @Test
+    public void snippetMaxVersionAndNoRestrictionTest() {
+        Snippet snippet = new Snippet();
+        assertTrue("A snippet without version bounds supports all versions", snippet.supportsVersion("9"));
+
+        snippet.setMinVersion(10);
+        snippet.setMaxVersion(10);
+        assertFalse(snippet.supportsVersion("9"));
+        assertTrue(snippet.supportsVersion("10"));
+        assertFalse("maxVersion 10 excludes EE 11", snippet.supportsVersion("11"));
+    }
+
     // Verify whether the snippet is present in the registry.
     private static Optional<Snippet> findByPrefix(String prefix, JavaTextDocumentSnippetRegistry registry) {
         return registry.getSnippets().stream().filter(snippet -> snippet.getPrefixes().contains(prefix)).findFirst();
@@ -337,11 +372,11 @@ public class JakartaSnippetRegistryTest {
         assertTrue(snippet.get().getPrefixes() + " snippet context is not a Java context",
                    context instanceof SnippetContextForJava);
 
-        ProjectLabelInfoEntry projectInfo = new ProjectLabelInfoEntry("", null, new ArrayList<>());
+        ProjectLabelInfoEntry projectInfo = new ProjectLabelInfoEntry("", null, new ArrayList<>(), Collections.emptyList());
         boolean match = ((SnippetContextForJava) context).isMatch(context(projectInfo, javaCursorContextKind));
         assertFalse("Project should not have " + contextType + " type", match);
 
-        ProjectLabelInfoEntry projectInfo1 = new ProjectLabelInfoEntry("", null, Arrays.asList(contextType));
+        ProjectLabelInfoEntry projectInfo1 = new ProjectLabelInfoEntry("", null, Arrays.asList(contextType), Collections.emptyList());
         boolean match1 = ((SnippetContextForJava) context).isMatch(context(projectInfo1, javaCursorContextKind,
                                                                            snippet.get().getPrefixes().isEmpty() ? "" : snippet.get().getPrefixes().get(0)));
         if (javaCursorContextKind.getValue() == 10) {

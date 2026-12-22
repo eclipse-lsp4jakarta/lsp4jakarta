@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2022, 2023 IBM Corporation and others.
+ * Copyright (c) 2022, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials are made available under the
  * terms of the Eclipse Public License v. 2.0 which is available at
@@ -329,6 +329,8 @@ public class JakartaDelegateCommandHandlerForJava extends AbstractJakartaDelegat
         if (settingsObj != null) {
             List<String> patterns = getStringList(settingsObj, "patterns");
             settings = new JakartaJavaDiagnosticsSettings(patterns);
+            settings.setSelectedVersion(getString(settingsObj, "selectedVersion"));
+            settings.setAvailableVersions(getStringList(settingsObj, "availableVersions"));
         }
         return new JakartaJavaDiagnosticsParams(javaFileUri, settings);
     }

@@ -1,5 +1,5 @@
 /*******************************************************************************
-* Copyright (c) 2020 Red Hat Inc. and others.
+* Copyright (c) 2020, 2026 Red Hat Inc. and others.
 *
 * This program and the accompanying materials are made available under the
 * terms of the Eclipse Public License v. 2.0 which is available at
@@ -14,6 +14,8 @@
 package org.eclipse.lsp4jakarta.jdt.core.java.diagnostics;
 
 import java.util.Collections;
+import java.util.List;
+import java.util.stream.Collectors;
 
 import org.eclipse.jdt.core.ITypeRoot;
 import org.eclipse.lsp4j.Diagnostic;
@@ -23,6 +25,8 @@ import org.eclipse.lsp4jakarta.commons.DocumentFormat;
 import org.eclipse.lsp4jakarta.commons.JakartaJavaDiagnosticsSettings;
 import org.eclipse.lsp4jakarta.jdt.core.java.AbstractJavaContext;
 import org.eclipse.lsp4jakarta.jdt.core.utils.IJDTUtils;
+import org.eclipse.lsp4jakarta.version.JakartaDiagnostic;
+import org.eclipse.lsp4jakarta.version.JakartaVersion;
 
 /**
  * Java diagnostics context for a given compilation unit.
@@ -87,6 +91,26 @@ public class JavaDiagnosticsContext extends AbstractJavaContext {
             diagnostic.setData(data);
         }
         return diagnostic;
+    }
+
+    /**
+     * Removes the diagnostics that do not apply to the Jakarta EE version selected
+     * for the project. A version is always resolved, so
+     * skipping the filter when the version is unknown is only a safeguard.
+     * Diagnostics whose code is not registered in {@link JakartaDiagnostic} are kept.
+     *
+     * @param diagnostics the diagnostics created by the participants
+     * @return the diagnostics applicable to the selected version
+     */
+    public List<Diagnostic> filterByJakartaVersion(List<Diagnostic> diagnostics) {
+        JakartaVersion version = JakartaVersion.fromLabel(settings.getSelectedVersion());
+        if (version == JakartaVersion.UNKNOWN) {
+            return diagnostics;
+        }
+        return diagnostics.stream().filter(diagnostic -> {
+            JakartaDiagnostic jakartaDiagnostic = diagnostic.getCode() == null ? null : JakartaDiagnostic.getByCodeOrNull(diagnostic.getCode().getLeft());
+            return jakartaDiagnostic == null || jakartaDiagnostic.isApplicableTo(version);
+        }).collect(Collectors.toList());
     }
 
 }

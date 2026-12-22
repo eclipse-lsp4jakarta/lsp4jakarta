@@ -1,5 +1,5 @@
 /*******************************************************************************
-* Copyright (c) 2020 Red Hat Inc. and others.
+* Copyright (c) 2020, 2026 Red Hat Inc. and others.
 *
 * This program and the accompanying materials are made available under the
 * terms of the Eclipse Public License v. 2.0 which is available at
@@ -14,6 +14,7 @@
 package org.eclipse.lsp4jakarta.ls.java;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -53,7 +54,7 @@ public class JakartaTextDocuments extends TextDocuments<JakartaTextDocument> {
 
     private static final Logger LOGGER = Logger.getLogger(JakartaTextDocuments.class.getName());
 
-    private static final ProjectLabelInfoEntry PROJECT_INFO_LOADING = new ProjectLabelInfoEntry(null, null, null);
+    private static final ProjectLabelInfoEntry PROJECT_INFO_LOADING = new ProjectLabelInfoEntry(null, null, null, Collections.emptyList());
 
     private final Map<String /* Java file URI */, CompletableFuture<ProjectLabelInfoEntry>> documentCache;
 
@@ -255,6 +256,12 @@ public class JakartaTextDocuments extends TextDocuments<JakartaTextDocument> {
             LOGGER.log(Level.WARNING, String.format(
                                                     "Error while getting the CompletableFuture ProjectLabelInfoEntry object from client for '%s'", document.getUri()),
                        e);
+        }
+
+        if (document.getProjectURI() == null && entry != null) {
+            // link the document to its project so that the project level information
+            // (such as the Jakarta EE version) can be found from the document.
+            document.setProjectURI(entry.getUri());
         }
 
         // TODO: re-enable caching of the ProjectLabelInfoEntry objects?
