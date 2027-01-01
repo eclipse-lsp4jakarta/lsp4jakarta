@@ -56,16 +56,16 @@ public class DataDiagnosticsTest extends BaseJakartaTest {
         JakartaJavaDiagnosticsParams diagnosticsParams = new JakartaJavaDiagnosticsParams();
         diagnosticsParams.setUris(Arrays.asList(uri));
 
-        Diagnostic d1 = d(8, 4, 11,
-                          "Repository methods may not declare more than one of the mutually exclusive annotations: @Find, @Query, @Insert, @Update, @Delete, or @Save.",
-                          DiagnosticSeverity.Error, "jakarta-data",
-                          "MutuallyExclusiveRepositoryMethodAnnotations");
-        Diagnostic d2 = d(9, 4, 11,
-                          "Repository methods may not declare more than one of the mutually exclusive annotations: @Find, @Query, @Insert, @Update, @Delete, or @Save.",
-                          DiagnosticSeverity.Error, "jakarta-data",
-                          "MutuallyExclusiveRepositoryMethodAnnotations");
+        Diagnostic insertDiagnostic = d(8, 4, 11,
+                                        "Repository methods may not declare more than one of the mutually exclusive annotations: @Find, @Query, @Insert, @Update, @Delete, or @Save.",
+                                        DiagnosticSeverity.Error, "jakarta-data",
+                                        "MutuallyExclusiveRepositoryMethodAnnotations");
+        Diagnostic updateDiagnostic = d(9, 4, 11,
+                                        "Repository methods may not declare more than one of the mutually exclusive annotations: @Find, @Query, @Insert, @Update, @Delete, or @Save.",
+                                        DiagnosticSeverity.Error, "jakarta-data",
+                                        "MutuallyExclusiveRepositoryMethodAnnotations");
 
-        assertJavaDiagnostics(diagnosticsParams, IJDT_UTILS, d1, d2);
+        assertJavaDiagnostics(diagnosticsParams, IJDT_UTILS, insertDiagnostic, updateDiagnostic);
     }
 
     @Test
@@ -78,16 +78,16 @@ public class DataDiagnosticsTest extends BaseJakartaTest {
         JakartaJavaDiagnosticsParams diagnosticsParams = new JakartaJavaDiagnosticsParams();
         diagnosticsParams.setUris(Arrays.asList(uri));
 
-        Diagnostic d1 = d(8, 4, 35,
-                          "Repository methods may not declare more than one of the mutually exclusive annotations: @Find, @Query, @Insert, @Update, @Delete, or @Save.",
-                          DiagnosticSeverity.Error, "jakarta-data",
-                          "MutuallyExclusiveRepositoryMethodAnnotations");
-        Diagnostic d2 = d(9, 4, 11,
-                          "Repository methods may not declare more than one of the mutually exclusive annotations: @Find, @Query, @Insert, @Update, @Delete, or @Save.",
-                          DiagnosticSeverity.Error, "jakarta-data",
-                          "MutuallyExclusiveRepositoryMethodAnnotations");
+        Diagnostic queryDiagnostic = d(8, 4, 35,
+                                       "Repository methods may not declare more than one of the mutually exclusive annotations: @Find, @Query, @Insert, @Update, @Delete, or @Save.",
+                                       DiagnosticSeverity.Error, "jakarta-data",
+                                       "MutuallyExclusiveRepositoryMethodAnnotations");
+        Diagnostic deleteDiagnostic = d(9, 4, 11,
+                                        "Repository methods may not declare more than one of the mutually exclusive annotations: @Find, @Query, @Insert, @Update, @Delete, or @Save.",
+                                        DiagnosticSeverity.Error, "jakarta-data",
+                                        "MutuallyExclusiveRepositoryMethodAnnotations");
 
-        assertJavaDiagnostics(diagnosticsParams, IJDT_UTILS, d1, d2);
+        assertJavaDiagnostics(diagnosticsParams, IJDT_UTILS, queryDiagnostic, deleteDiagnostic);
     }
 
     @Test
@@ -100,15 +100,15 @@ public class DataDiagnosticsTest extends BaseJakartaTest {
         JakartaJavaDiagnosticsParams diagnosticsParams = new JakartaJavaDiagnosticsParams();
         diagnosticsParams.setUris(Arrays.asList(uri));
 
-        Diagnostic d1 = d(8, 4, 9,
-                          "Repository methods may not declare more than one of the mutually exclusive annotations: @Find, @Query, @Insert, @Update, @Delete, or @Save.",
-                          DiagnosticSeverity.Error, "jakarta-data",
-                          "MutuallyExclusiveRepositoryMethodAnnotations");
-        Diagnostic d2 = d(9, 4, 54,
-                          "Repository methods may not declare more than one of the mutually exclusive annotations: @Find, @Query, @Insert, @Update, @Delete, or @Save.",
-                          DiagnosticSeverity.Error, "jakarta-data",
-                          "MutuallyExclusiveRepositoryMethodAnnotations");
+        Diagnostic findDiagnostic = d(8, 4, 9,
+                                      "Repository methods may not declare more than one of the mutually exclusive annotations: @Find, @Query, @Insert, @Update, @Delete, or @Save.",
+                                      DiagnosticSeverity.Error, "jakarta-data",
+                                      "MutuallyExclusiveRepositoryMethodAnnotations");
+        Diagnostic queryDiagnostic = d(9, 4, 54,
+                                       "Repository methods may not declare more than one of the mutually exclusive annotations: @Find, @Query, @Insert, @Update, @Delete, or @Save.",
+                                       DiagnosticSeverity.Error, "jakarta-data",
+                                       "MutuallyExclusiveRepositoryMethodAnnotations");
 
-        assertJavaDiagnostics(diagnosticsParams, IJDT_UTILS, d1, d2);
+        assertJavaDiagnostics(diagnosticsParams, IJDT_UTILS, findDiagnostic, queryDiagnostic);
     }
 }
