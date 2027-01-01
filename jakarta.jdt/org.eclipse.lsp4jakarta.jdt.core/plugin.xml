@@ -633,4 +633,9 @@
                   targetDiagnostic="jakarta-ejb#ImplementMessageListener"
                   class="org.eclipse.lsp4jakarta.jdt.internal.ejb.EjbMessageDrivenImplementInterfaceQuickFix" />
    </extension>
+
+   <!-- Data -->
+   <extension point="org.eclipse.lsp4jakarta.jdt.core.javaFeatureParticipants">
+      <diagnostics class="org.eclipse.lsp4jakarta.jdt.internal.data.DataDiagnosticsParticipant" />
+   </extension>
 </plugin>
