@@ -28,6 +28,7 @@
         <jakarta.cdi.version>4.1.0</jakarta.cdi.version>
         <jakarta.annotation.version>3.0.0</jakarta.annotation.version>
         <jakarta.inject.version>2.0.1</jakarta.inject.version>
+        <jakarta.data.version>1.0.1</jakarta.data.version>
     </properties>
 
     <dependencies>
@@ -85,6 +86,14 @@
             <groupId>jakarta.inject</groupId>
             <artifactId>jakarta.inject-api</artifactId>
             <version>${jakarta.inject.version}</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- Jakarta Data 1.0 (EE 11) -->
+        <dependency>
+            <groupId>jakarta.data</groupId>
+            <artifactId>jakarta.data-api</artifactId>
+            <version>${jakarta.data.version}</version>
             <scope>provided</scope>
         </dependency>
 
